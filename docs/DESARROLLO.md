@@ -5,6 +5,71 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Confirmar el email al registrarse (30/11/2026)
+
+### Qué se agregó
+
+| Pieza | Archivo | Para qué |
+|---|---|---|
+| Campo `emailVerified` | `src/dao/models/User.js` | `false` en las cuentas nuevas hasta abrir el link; las anteriores no lo tienen y cuentan como confirmadas |
+| Colección `EmailVerifications` | `src/dao/models/EmailVerification.js` | Links pendientes: usuario, **hash** del token y vencimiento (MongoDB borra los vencidos) |
+| `sendVerificationEmail`, `findValidVerification`, `confirmEmail`, `markEmailVerified`, `isEmailVerified` | `src/utils/emailVerification.js` | Link de un solo uso que vence a las 48 horas |
+| `POST /api/sessions/verify` y `POST /api/sessions/verify/resend` | `src/controllers/sessions.controller.js` | Confirmar con el token del link, y pedir otro con la sesión iniciada (`verifyResendLimiter`: 3 por hora) |
+| `requireVerifiedEmail` | `src/middlewares/auth.js` | Frena `POST /api/loans/:bid` (pedir) y `POST /api/reservations/:bid` (reservar) con 403 y `code: "EMAIL_NOT_VERIFIED"` |
+| Página `/verificar` | `src/views/verify.handlebars`, `src/public/js/recover.js` | El botón "Confirmar mi email" |
+| Aviso en todas las páginas | `src/views/layouts/main.handlebars`, `src/public/js/app.js` | "Confirma tu email…" con el botón "Reenviar email" |
+| Estado en Mi perfil y botones | `profile.handlebars`, `partials/bookActions.handlebars` | "Sin confirmar" o "Email confirmado"; Pedir y Reservar deshabilitados con el motivo |
+| Pregunta frecuente | `src/data/faq.js` | "¿Por qué tengo que confirmar mi email?" |
+
+### Cómo funciona
+
+1. **Registro.** La cuenta nace con `emailVerified: false` y la sesión iniciada. Después de responder, `sendVerificationEmail`:
+   - borra los links anteriores;
+   - guarda el SHA-256 de 32 bytes aleatorios con vencimiento a las 48 horas;
+   - envía el link `APP_URL/verificar?token=…`.
+2. **Mientras falta.**
+   - `attachUser` lee `emailVerified` junto con el resto de la cuenta y deja `needsVerification` para las vistas.
+   - Se puede navegar, ver el catálogo y usar Mi perfil.
+   - Pedir y reservar responden 403 y sus botones aparecen deshabilitados.
+   - El préstamo que registra un administrador en el panel no se frena: es un trámite en el mostrador.
+3. **El link.**
+   - `GET /verificar` no confirma nada: muestra el email de la cuenta y el botón.
+   - El botón hace `POST /api/sessions/verify` con el token. `confirmEmail` lo consume con `findOneAndDelete` y marca la cuenta.
+   - No hace falta tener la sesión iniciada: el link puede abrirse en otro dispositivo.
+   - Un link usado, vencido o inventado muestra el error y, con sesión, el botón para pedir otro.
+4. **Reenviar.** Con sesión y el email sin confirmar, manda un link nuevo y el anterior deja de servir. Con el email ya confirmado no envía nada.
+5. **Recuperar la contraseña también confirma:** el link de "olvidé mi contraseña" llega al mismo email, así que abrirlo prueba lo mismo.
+
+### Por qué
+
+- **Frenar solo lo importante:** quien recién se registra puede mirar el catálogo enseguida. Pedir y reservar son lo que compromete un libro para los demás, y ahí sí hace falta saber que el email es real para poder escribirle.
+- **Las cuentas viejas no se tocan:** el campo no tiene valor por defecto y solo `false` cuenta como "sin confirmar". Nadie que ya usaba la biblioteca queda bloqueado y no hace falta migrar datos.
+- **Un botón y no confirmar al abrir el link:**
+  - Algunos programas de correo y antivirus abren los links de los emails para revisarlos. Si un `GET` confirmara, la cuenta quedaría confirmada sin que nadie lo hiciera.
+  - Además, ninguna ruta `GET` cambia datos, que es lo que hace seguro a `SameSite=Lax`.
+- **Mismo diseño que "olvidé mi contraseña":**
+  - token aleatorio, solo el hash en la base y TTL;
+  - el link se arma con `APP_URL`, nunca con el encabezado `Host`;
+  - `Referrer-Policy: no-referrer` en la página del link.
+- **Los tests nunca envían emails:** `app.js` carga el `.env`, y un test de registro podría mandar un email real si el `.env` local tuviera la clave de Brevo. `mailer.send` no hace nada en los tests; los que necesitan ver el email lo reemplazan.
+- **De paso:** el botón Reservar decía "Ya tienes 3 reservas" escrito a mano; ahora usa `MAX_RESERVATIONS`.
+
+### Tests
+
+`test/emailVerification.test.js` (17 tests):
+- **Registro:** cuenta sin confirmar con link y solo el hash en la base; si el email falla, la cuenta se crea igual; `emailVerified` desde el formulario se ignora.
+- **Qué frena:** sin confirmar no pide ni reserva, pero el administrador le presta; las cuentas viejas cuentan como confirmadas; el aviso y los botones deshabilitados.
+- **El link:**
+  - abrirlo no confirma y la página va con `no-referrer`;
+  - confirmar sin sesión deja pedir libros y el link no sirve dos veces;
+  - de dos confirmaciones simultáneas sirve una;
+  - se rechazan links vencidos, inventados o con operadores `$`;
+  - el reset de contraseña también confirma.
+- **Reenviar:** pide sesión; el link nuevo invalida el anterior; con el email confirmado no envía; límite de 3.
+- **Ayuda y API de usuarios:** la pregunta frecuente existe; la API de usuarios no deja marcarse como confirmado.
+
+---
+
 ## Contacto con el equipo de la biblioteca (30/11/2026)
 
 ### Qué se agregó
