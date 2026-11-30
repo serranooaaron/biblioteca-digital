@@ -5,7 +5,7 @@
     <p>
       {{books.length}} {{plural books.length "libro" "libros"}}{{#if q}} para “{{q}}”{{/if}}.
       {{#if user}}
-        {{#if (eq loansLeft 0)}}Ya tienes 3 libros prestados: devuelve uno para pedir otro.{{else}}Puedes pedir {{loansLeft}} {{plural loansLeft "libro más" "libros más"}}.{{/if}}
+        {{#if (eq loansLeft 0)}}Ya tienes {{@root.maxLoans}} libros prestados: devuelve uno para pedir otro.{{else}}Puedes pedir {{loansLeft}} {{plural loansLeft "libro más" "libros más"}}.{{/if}}
       {{else}}
         <a class="link" href="/login?next={{loginNext}}">Ingresa</a> para pedir o reservar libros.
       {{/if}}

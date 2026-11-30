@@ -8,7 +8,8 @@ import UserDTO from '../dto/User.dto.js';
 import BookDTO from '../dto/Book.dto.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { escapeRegex } from '../utils/index.js';
-import { LOAN_DAYS, loanStatus } from '../utils/loans.js';
+import { LOAN_DAYS, MAX_ACTIVE_LOANS, loanStatus } from '../utils/loans.js';
+import { buildFaq } from '../data/faq.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { findValidReset } from '../utils/passwordReset.js';
 import { HOLD_DAYS, MAX_RESERVATIONS, bookState, isHeldFor, releaseExpiredHolds, reservationsOf } from '../utils/reservations.js';
@@ -19,6 +20,7 @@ const router = Router();
 // y reservas que ya puede retirar.
 router.use(asyncHandler(async (req, res, next) => {
   res.locals.currentPath = req.path;
+  res.locals.maxLoans = MAX_ACTIVE_LOANS;
   res.locals.overdueCount = 0;
   res.locals.readyHolds = [];
   await releaseExpiredHolds();
@@ -46,7 +48,7 @@ const readerContext = async (req) => {
 
 // Límites que le quedan al lector: se usan para deshabilitar "Pedir" y "Reservar" con su explicación.
 const readerLimits = (req, context) => ({
-  loansLeft: req.user ? Math.max(0, 3 - context.myBookIds.size) : null,
+  loansLeft: req.user ? Math.max(0, MAX_ACTIVE_LOANS - context.myBookIds.size) : null,
   reservationsLeft: req.user ? Math.max(0, MAX_RESERVATIONS - context.myReservations.size) : null,
 });
 
@@ -170,7 +172,7 @@ router.get('/mis-prestamos', requireAuth, asyncHandler(async (req, res) => {
     loanDays: LOAN_DAYS,
     holdDays: HOLD_DAYS,
     maxReservations: MAX_RESERVATIONS,
-    loansLeft: Math.max(0, 3 - active.length),
+    loansLeft: Math.max(0, MAX_ACTIVE_LOANS - active.length),
   });
 }));
 
@@ -227,11 +229,21 @@ const authPage = (view, title) => (req, res) => {
   const next = safeNext(req.query.next);
   if (req.user) return res.redirect(next);
   // El registro muestra la lista de requisitos de la contraseña desde el primer momento.
-  return res.render(view, { title, next, passwordRules: passwordChecks('').map(({ id, label }) => ({ id, label })) });
+  return res.render(view, { title, next, maxLoans: MAX_ACTIVE_LOANS, passwordRules: passwordChecks('').map(({ id, label }) => ({ id, label })) });
 };
 
 router.get('/login', authPage('login', 'Ingresar'));
 router.get('/register', authPage('register', 'Crear cuenta'));
+
+// Preguntas frecuentes. El texto para el buscador se arma acá, sin tildes ni mayúsculas.
+const searchable = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+router.get('/ayuda', (_req, res) => {
+  const sections = buildFaq().map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({ ...item, searchText: searchable(`${section.title} ${item.q} ${item.a.join(' ')} ${item.keywords ?? ''}`) })),
+  }));
+  res.render('help', { title: 'Preguntas frecuentes', sections });
+});
 
 // Olvidé mi contraseña: pedir el link por email.
 router.get('/recuperar', (req, res) => res.render('forgot', { title: 'Recuperar contraseña' }));

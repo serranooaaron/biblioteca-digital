@@ -1,4 +1,6 @@
 export const LOAN_DAYS = 14;
+// Libros prestados a la vez por lector. Lo usan el préstamo, "Mis préstamos", el registro y la ayuda.
+export const MAX_ACTIVE_LOANS = 3;
 const DUE_SOON_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

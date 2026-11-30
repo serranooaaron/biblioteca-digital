@@ -1,0 +1,150 @@
+// Preguntas frecuentes de la biblioteca. Las cifras (días de préstamo, libros a la vez,
+// reservas, plazos) salen de las mismas constantes que usa el sistema: si una regla cambia,
+// la respuesta cambia con ella y nunca lo contradice. La usa la página /ayuda.
+import { LOAN_DAYS, MAX_ACTIVE_LOANS } from '../utils/loans.js';
+import { HOLD_DAYS, MAX_RESERVATIONS } from '../utils/reservations.js';
+import { COMMENT_MAX } from '../dao/models/Review.js';
+import { RESET_MINUTES } from '../utils/passwordReset.js';
+import { LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MINUTES } from '../utils/loginLimiter.js';
+import { SESSION_HOURS } from '../utils/auth.js';
+import { passwordChecks } from '../public/js/passwordPolicy.js';
+
+const days = (count) => `${count} ${count === 1 ? 'día' : 'días'}`;
+const books = (count) => `${count} ${count === 1 ? 'libro' : 'libros'}`;
+
+// Cada pregunta: id estable (para enlazar #id), pregunta, respuesta en párrafos y palabras clave
+// que no están en el texto pero alguien podría buscar.
+export const buildFaq = () => [
+  {
+    id: 'prestamos',
+    title: 'Préstamos',
+    items: [
+      {
+        id: 'como-pedir',
+        q: '¿Cómo pido un libro prestado?',
+        a: [
+          'Busca el libro en el Catálogo, entra a su página y toca "Pedir prestado". Necesitas una cuenta e iniciar sesión.',
+          'Si el libro está prestado, puedes reservarlo y te avisamos cuando esté disponible.',
+        ],
+        keywords: 'pedir prestamo prestar retirar',
+      },
+      {
+        id: 'cuantos-libros',
+        q: '¿Cuántos libros puedo tener a la vez?',
+        a: [`Hasta ${books(MAX_ACTIVE_LOANS)} prestados al mismo tiempo. Al devolver uno, puedes pedir otro.`],
+        keywords: 'limite maximo cantidad',
+      },
+      {
+        id: 'plazo',
+        q: '¿Por cuánto tiempo me llevo un libro?',
+        a: [
+          `${days(LOAN_DAYS)}: el préstamo vence al terminar el día ${LOAN_DAYS}, sin importar la hora en que lo pediste. La fecha de devolución figura en "Mis préstamos".`,
+        ],
+        keywords: 'plazo vencimiento fecha devolucion dias',
+      },
+      {
+        id: 'devolver',
+        q: '¿Cómo devuelvo un libro?',
+        a: ['En "Mis préstamos" toca "Devolver" en el libro. Si alguien lo había reservado, queda guardado para esa persona.'],
+        keywords: 'devolver devolucion entregar',
+      },
+      {
+        id: 'vencido',
+        q: '¿Qué pasa si me paso de la fecha?',
+        a: [
+          'El préstamo figura como vencido y verás un aviso en todas las páginas hasta que lo devuelvas. Devuélvelo cuanto antes: otros lectores pueden estar esperándolo.',
+        ],
+        keywords: 'vencido atrasado tarde multa',
+      },
+    ],
+  },
+  {
+    id: 'reservas',
+    title: 'Reservas',
+    items: [
+      {
+        id: 'reservar',
+        q: '¿Puedo reservar un libro que está prestado?',
+        a: [
+          `Sí: en la página del libro toca "Reservar" y entras en la lista de espera. Puedes tener hasta ${MAX_RESERVATIONS} reservas a la vez y en "Mis préstamos" ves tu lugar en cada lista.`,
+        ],
+        keywords: 'reserva lista espera ocupado',
+      },
+      {
+        id: 'reserva-lista',
+        q: '¿Qué pasa cuando me toca un libro reservado?',
+        a: [
+          `Cuando el libro se devuelve, queda guardado para la primera persona de la lista durante ${days(HOLD_DAYS)}. Verás un aviso "Tu reserva está lista"; si no lo pides en ese plazo, pasa a la siguiente persona.`,
+        ],
+        keywords: 'reserva lista disponible retirar plazo',
+      },
+      {
+        id: 'cancelar-reserva',
+        q: '¿Puedo cancelar una reserva?',
+        a: ['Sí, desde "Mis préstamos" o desde la página del libro. Tu lugar en la lista pasa a la siguiente persona.'],
+        keywords: 'cancelar anular reserva',
+      },
+    ],
+  },
+  {
+    id: 'resenas',
+    title: 'Reseñas',
+    items: [
+      {
+        id: 'quien-resena',
+        q: '¿Quién puede dejar una reseña?',
+        a: ['Quien pidió prestado el libro al menos una vez. Así las reseñas son de lectores reales.'],
+        keywords: 'resena opinion comentario estrellas puntaje',
+      },
+      {
+        id: 'como-resenar',
+        q: '¿Cómo es una reseña?',
+        a: [
+          `Un puntaje de 1 a 5 estrellas y, si quieres, un comentario de hasta ${COMMENT_MAX} caracteres. Puedes tener una reseña por libro, editarla o borrarla cuando quieras.`,
+        ],
+        keywords: 'editar borrar resena estrellas',
+      },
+    ],
+  },
+  {
+    id: 'cuenta',
+    title: 'Cuenta y seguridad',
+    items: [
+      {
+        id: 'contrasena-olvidada',
+        q: 'Olvidé mi contraseña',
+        a: [
+          `En Ingresar toca "¿Olvidaste tu contraseña?" y escribe tu email: te enviamos un link para crear una nueva. El link sirve una sola vez y vence en ${RESET_MINUTES} minutos.`,
+          'Al crear la contraseña nueva se cierran todas las sesiones abiertas de tu cuenta.',
+        ],
+        keywords: 'recuperar olvide clave restablecer email link',
+      },
+      {
+        id: 'cambiar-datos',
+        q: '¿Cómo cambio mi nombre o mi contraseña?',
+        a: ['En el menú de tu cuenta entra a "Mi perfil". Para cambiar la contraseña te pedimos la actual; al cambiarla se cierran tus sesiones en otros dispositivos.'],
+        keywords: 'perfil nombre cambiar contrasena datos',
+      },
+      {
+        id: 'reglas-contrasena',
+        q: '¿Qué tiene que tener la contraseña?',
+        a: [`${passwordChecks('').map((rule, i) => (i ? rule.label[0].toLowerCase() + rule.label.slice(1) : rule.label)).join(', ')}.`],
+        keywords: 'clave requisitos segura mayuscula simbolo',
+      },
+      {
+        id: 'cuenta-bloqueada',
+        q: 'No puedo ingresar: dice que hay demasiados intentos',
+        a: [
+          `Después de ${LOGIN_MAX_ATTEMPTS} intentos fallidos con la misma cuenta hay que esperar ${LOGIN_WINDOW_MINUTES} minutos. Si no recuerdas la contraseña, recupérala con el link del email.`,
+        ],
+        keywords: 'bloqueado intentos esperar login',
+      },
+      {
+        id: 'sesion',
+        q: '¿Cuánto dura la sesión?',
+        a: [`${SESSION_HOURS} horas. Después vuelves a ingresar con tu email y contraseña.`],
+        keywords: 'sesion cerrar salir',
+      },
+    ],
+  },
+];

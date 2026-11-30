@@ -6,7 +6,7 @@
   {{else if canBorrow}}
     <span class="badge badge--ok">{{#if heldForMe}}Apartado para ti{{else}}Disponible{{/if}}</span>
     {{#if @root.user}}
-      <button class="btn btn--sm btn--primary" type="button" data-borrow {{#if (eq @root.loansLeft 0)}}disabled title="Ya tienes 3 libros prestados"{{/if}}>Pedir</button>
+      <button class="btn btn--sm btn--primary" type="button" data-borrow {{#if (eq @root.loansLeft 0)}}disabled title="Ya tienes {{@root.maxLoans}} libros prestados"{{/if}}>Pedir</button>
     {{else}}
       <a class="btn btn--sm" href="/login?next={{@root.loginNext}}">Pedir</a>
     {{/if}}
