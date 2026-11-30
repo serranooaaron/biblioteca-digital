@@ -51,6 +51,7 @@
         <h3>No encontramos libros</h3>
         <p>Prueba con otra búsqueda o quita los filtros.</p>
         <a class="btn" href="/catalogo">Ver todo el catálogo</a>
+        {{#if q}}<p class="empty-state__extra">¿No lo tenemos? <a class="link" href="/ayuda?tema=libro&amp;libro={{encode q}}#contacto">Sugiere “{{q}}” al equipo de selección</a></p>{{/if}}
       </div>
     {{/each}}
   </section>

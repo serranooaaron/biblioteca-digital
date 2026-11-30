@@ -16,10 +16,11 @@ export const appUrl = () => {
 
 export const mailConfigured = () => Boolean(process.env.BREVO_API_KEY && process.env.MAIL_FROM);
 
-const send = async ({ to, name, subject, text, html }) => {
+// replyTo (opcional): a quién le llega la respuesta, por ejemplo la persona que escribió al contacto.
+const send = async ({ to, name, subject, text, html, replyTo }) => {
   if (!mailConfigured()) {
     if (process.env.NODE_ENV === 'production') throw new Error('Email no configurado (faltan BREVO_API_KEY o MAIL_FROM)');
-    console.log(`\n[email de desarrollo] Para: ${to}\nAsunto: ${subject}\n${text}\n`);
+    console.log(`\n[email de desarrollo] Para: ${to}${replyTo ? `\nResponder a: ${replyTo.email}` : ''}\nAsunto: ${subject}\n${text}\n`);
     return { dev: true };
   }
   const response = await fetch(API, {
@@ -28,6 +29,7 @@ const send = async ({ to, name, subject, text, html }) => {
     body: JSON.stringify({
       sender: { email: process.env.MAIL_FROM, name: process.env.MAIL_FROM_NAME || 'Biblioteca Digital' },
       to: [{ email: to, ...(name ? { name } : {}) }],
+      ...(replyTo ? { replyTo } : {}),
       subject,
       textContent: text,
       htmlContent: html,

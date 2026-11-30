@@ -33,7 +33,61 @@
     <h3>No encontramos esa pregunta</h3>
     <p>Prueba con otra palabra o mira todos los temas.</p>
     <button class="btn" type="button" data-faq-clear>Ver todas las preguntas</button>
+    <p class="empty-state__extra">¿Es otra cosa? <a class="link" href="#contacto">Escríbenos</a></p>
   </div>
+
+  <section class="contact" id="contacto" aria-labelledby="contacto-titulo">
+    <h2 id="contacto-titulo">¿No encontraste tu respuesta? Escríbenos</h2>
+    <p class="contact__intro">Tu mensaje le llega al equipo que corresponde y te respondemos por email.</p>
+
+    <form class="contact__form" data-contact-form novalidate>
+      <fieldset class="contact__topics">
+        <legend>¿Sobre qué nos escribes?</legend>
+        {{#each topics}}
+          <label class="contact__topic">
+            <input type="radio" name="topic" value="{{value}}" required {{#if selected}}checked{{/if}} />
+            <span><strong>{{label}}</strong><small>{{hint}}</small></span>
+          </label>
+        {{/each}}
+      </fieldset>
+
+      {{#if user}}
+        <p class="contact__as">Te respondemos a <strong>{{user.email}}</strong>, el email de tu cuenta.</p>
+      {{else}}
+        <div class="contact__row">
+          <div class="field">
+            <label for="c-name">Nombre</label>
+            <input id="c-name" name="name" required maxlength="{{limits.name}}" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="c-email">Email</label>
+            <input id="c-email" name="email" type="email" required maxlength="{{limits.email}}" autocomplete="email" inputmode="email" aria-describedby="c-email-hint" />
+            <small class="field__hint" id="c-email-hint">Solo lo usamos para responderte.</small>
+          </div>
+        </div>
+      {{/if}}
+
+      <div class="field">
+        <label for="c-message">Mensaje</label>
+        <textarea id="c-message" name="message" rows="6" required minlength="{{limits.messageMin}}" maxlength="{{limits.message}}" aria-describedby="c-message-hint" data-contact-message>{{draft}}</textarea>
+        <small class="field__hint" id="c-message-hint">Si sugieres un libro, cuéntanos título y autor. <span data-contact-count>Hasta {{limits.message}} caracteres.</span></small>
+      </div>
+
+      {{! Campo trampa para robots: oculto para las personas y fuera del orden de tabulación. }}
+      <div class="contact__trap" aria-hidden="true">
+        <label for="c-website">No completes este campo</label>
+        <input id="c-website" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <p class="form-error" data-form-error role="alert"></p>
+      <div class="contact__foot">
+        <button class="btn btn--primary" type="submit">Enviar mensaje</button>
+        <small class="field__hint">Guardamos el mensaje hasta {{keepDays}} días después de responderlo.</small>
+      </div>
+    </form>
+    <p class="notice notice--ok contact__done" data-form-done role="status" hidden></p>
+  </section>
 </main>
 
 <script src="/js/faq.js" type="module"></script>
+<script src="/js/contact.js" type="module"></script>
