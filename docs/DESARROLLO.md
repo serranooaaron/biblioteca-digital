@@ -5,6 +5,72 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Contacto con el equipo de la biblioteca (30/11/2026)
+
+### Qué se agregó
+
+| Pieza | Archivo | Para qué |
+|---|---|---|
+| Formulario "Escríbenos" | `src/views/help.handlebars`, `src/public/js/contact.js` | Al final de `/ayuda`. Dos temas: **Sugerir un libro** y **Consulta sobre un préstamo** |
+| `POST /api/contact` | `src/controllers/contact.controller.js`, `src/routes/contact.router.js` | Valida, guarda el mensaje y avisa por email al equipo del tema |
+| `PATCH /api/contact/:id` | mismos archivos | Solo administradores: marcar como respondido o volver a pendiente |
+| Colección `ContactMessages` | `src/dao/models/ContactMessage.js` | Tema, nombre, email, mensaje, cuenta (si había sesión), estado y fecha de respuesta |
+| Temas, límites, validación y aviso | `src/utils/contact.js` | `CONTACT_TOPICS`, `CONTACT_LIMITS`, `CONTACT_KEEP_DAYS`, `readContact`, `recipientFor`, `notifyTeam` |
+| `replyTo` en el envío | `src/utils/mailer.js` | "Responder" en el correo del equipo le escribe directo a quien consultó |
+| Pestaña **Mensajes** del panel | `src/views/admin.handlebars`, `src/routes/views.router.js`, `src/public/js/admin.js` | Lista de mensajes con el contador de pendientes en la pestaña |
+| Accesos | catálogo, "Mis préstamos", pie de página, dos preguntas nuevas en `src/data/faq.js` | Llegar al formulario con el tema ya elegido |
+| Variables nuevas (opcionales) | `.env.example` | `CONTACT_EMAIL`, `CONTACT_EMAIL_LIBROS`, `CONTACT_EMAIL_PRESTAMOS` |
+| Documentación de la API | `src/docs/contact/contact.yaml` | Las dos rutas en `/docs` |
+
+### Cómo funciona
+
+1. **El formulario.**
+   - Sin sesión pide nombre y email. Con sesión muestra el email de la cuenta y no lo pide.
+   - El tema es un par de tarjetas con radios nativos. Cada una dice a quién le llega.
+   - El mensaje va de 10 a 2000 caracteres y muestra cuántos lleva.
+   - `contact.js` valida en el navegador, deshabilita el botón mientras envía y, al terminar, reemplaza el formulario por la confirmación y le pasa el foco.
+2. **Llegar con el tema elegido.**
+   - `/ayuda?tema=prestamo#contacto` llega desde "Mis préstamos".
+   - Una búsqueda sin resultados del catálogo ofrece "Sugiere «…» al equipo de selección": `/ayuda?tema=libro&libro=<búsqueda>` deja el mensaje empezado.
+   - Un tema inventado en la dirección se ignora y queda "Sugerir un libro".
+3. **El servidor** (`POST /api/contact`):
+   1. Cuenta el envío en `contactLimiter`, salga bien o no: 3 por email y conexión, y 5 por conexión, cada hora.
+   2. `readContact` toma solo `topic`, `name`, `email` y `message`, recorta, normaliza los saltos de línea y valida cada uno. Con sesión, nombre y email salen de la cuenta, aunque el cuerpo traiga otros.
+   3. Si el campo trampa `website` viene completo, responde 201 como si nada y no guarda ni envía.
+   4. Guarda el mensaje como `pendiente`, con la cuenta si había sesión, y responde 201.
+   5. **Después de responder**, `notifyTeam` envía el aviso. Si falla, queda en el log y el mensaje ya está en el panel.
+4. **A quién le llega.** `recipientFor` prueba, en orden: la variable del tema (`CONTACT_EMAIL_LIBROS` o `CONTACT_EMAIL_PRESTAMOS`), `CONTACT_EMAIL` y `MAIL_FROM`. Sin ninguno válido, no se envía email y el mensaje queda solo en el panel. El aviso lleva `replyTo` con quien escribió y dice si lo envió con sesión o sin cuenta (email no verificado).
+5. **El panel.**
+   - En `/admin?tab=mensajes` se ven primero los pendientes y después los más nuevos (índice `{status, createdAt}`), hasta 100.
+   - Cada tarjeta tiene "Responder por email", un `mailto:` con el asunto armado, y "Marcar como respondido".
+   - El cambio de estado actualiza la tarjeta y los contadores sin recargar.
+   - La pestaña muestra los pendientes desde cualquier sección del panel.
+6. **Borrado automático.** Al marcarlo como respondido se guarda `answeredAt`; un índice TTL borra el mensaje a los 180 días. Si vuelve a pendiente, `answeredAt` pasa a `null` y deja de vencer.
+
+### Por qué
+
+- **Nunca se le envía un email a la dirección que escribió la persona.** Una copia de confirmación parece amable, pero convierte el formulario en una forma de mandarle correo a cualquiera desde la biblioteca, con texto elegido por el atacante. La confirmación se ve en pantalla.
+- **Guardar y además avisar:** el email llega donde el equipo ya trabaja; el panel no pierde nada si Brevo falla o si todavía no hay una casilla configurada.
+- **El email del formulario acepta solo caracteres habituales** (letras, números y `. _ % + -`). La dirección termina en un `mailto:` del panel, y un `?` o un `&` le agregarían destinatarios o cambiarían el asunto.
+- **Con sesión, los datos salen de la cuenta:** nadie puede firmar un mensaje con el nombre de otro lector conectado; el panel marca "(sin cuenta)" cuando el email no está verificado.
+- **Campo trampa en lugar de un CAPTCHA:** no le pide nada a las personas ni agrega un servicio externo. Se esconde fuera de la pantalla y fuera del orden de tabulación, no con `display: none`, que algunos robots detectan. Junto con el límite por conexión alcanza para un sitio de este tamaño.
+- **Los datos de contacto no se guardan para siempre:** 180 días después de responder alcanzan para un seguimiento, y el TTL lo hace la base sin tareas programadas.
+- **Base en memoria sin emails reales:** `npm run dev:memory` vacía `BREVO_API_KEY` antes de cargar la app, así una prueba local muestra el email en la consola aunque el `.env` tenga la clave.
+- **De paso:**
+  - "Mis préstamos" decía "de 3" escrito a mano: ahora usa `MAX_ACTIVE_LOANS`.
+  - Las pestañas del panel desbordaban 1 px y mostraban una barra de desplazamiento.
+
+### Tests
+
+`test/contact.test.js` (24 tests):
+- **Envío:** guardado con "responder a"; con sesión usa los datos de la cuenta; destinatario por tema con sus respaldos; sin destinatario igual se guarda; si el email falla igual se guarda; el email va escapado; nunca se escribe a quien envió.
+- **Datos inválidos:** temas faltantes o inventados (`__proto__`, `hasOwnProperty`); nombre, email y mensaje fuera de límite; un `?` en el email; operadores `$`, arrays y números; campos extra (`status`, `user`, `answeredAt`, `_id`) ignorados.
+- **Abuso:** el campo trampa no guarda ni envía; los límites por email y por conexión; los intentos inválidos también cuentan.
+- **Panel:** solo un administrador cambia el estado; `answeredAt` se pone y se quita; estados e ids inválidos; el índice TTL de 180 días; la lista escapada con los pendientes primero y el link para responder; un lector recibe 403.
+- **Formulario:** con y sin sesión; `?tema` y `?libro` escapados; la sugerencia desde el catálogo.
+
+---
+
 ## Preguntas frecuentes (30/11/2026)
 
 ### Qué se agregó
@@ -29,7 +95,7 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 - **Las respuestas no pueden contradecir al sistema:** si mañana el plazo cambia, una ayuda escrita a mano quedaría vieja sin que nadie lo note. Leyendo las constantes, la respuesta cambia con la regla. Hay un test que lo comprueba.
 - El límite de 3 libros estaba escrito a mano en el controlador de préstamos, en "Mis préstamos", en el catálogo y en el texto del registro: ahora es `MAX_ACTIVE_LOANS` en `src/utils/loans.js` y todos lo leen de ahí.
 - **`<details>` y no un acordeón propio:** es nativo, accesible y funciona sin JavaScript.
-- **Una sola fuente:** el mismo `buildFaq()` servirá para el asistente y para el contacto.
+- **Una sola fuente:** las respuestas viven en `buildFaq()` y la página las arma desde ahí.
 
 ### Tests
 
