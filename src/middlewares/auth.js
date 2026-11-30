@@ -1,5 +1,6 @@
 import userModel from '../dao/models/User.js';
 import { COOKIE_NAME, verifyToken } from '../utils/auth.js';
+import { isEmailVerified } from '../utils/emailVerification.js';
 
 // Lee la cookie en cada request y deja el usuario disponible para rutas y vistas.
 // Además de la firma, compara la versión de sesión del token con la del usuario: si la
@@ -10,7 +11,7 @@ export const attachUser = async (req, res, next) => {
   if (token) {
     try {
       const payload = verifyToken(token);
-      const user = await userModel.findById(payload.id).select('first_name last_name email role sessionVersion').lean();
+      const user = await userModel.findById(payload.id).select('first_name last_name email role sessionVersion emailVerified').lean();
       if (!user || (user.sessionVersion ?? 0) !== (payload.sv ?? 0)) throw new Error('Sesión cerrada');
       req.user = {
         id: user._id.toString(),
@@ -19,6 +20,7 @@ export const attachUser = async (req, res, next) => {
         last_name: user.last_name,
         email: user.email,
         role: user.role,
+        emailVerified: isEmailVerified(user),
       };
     } catch {
       req.user = undefined;
@@ -27,6 +29,8 @@ export const attachUser = async (req, res, next) => {
   }
   res.locals.user = req.user || null;
   res.locals.isAdmin = req.user?.role === 'admin';
+  // Aviso "confirma tu email" en todas las páginas mientras falte.
+  res.locals.needsVerification = Boolean(req.user && !req.user.emailVerified);
   next();
 };
 
@@ -43,4 +47,15 @@ export const requireAdmin = (req, res, next) => {
   if (req.user.role === 'admin') return next();
   if (!isApi(req)) return res.status(403).render('error', { code: 403, message: 'No tienes permiso para ver esta página' });
   return res.status(403).send({ status: 'error', error: 'No tienes permiso para esta acción' });
+};
+
+// Pedir y reservar libros necesitan el email confirmado (las cuentas anteriores a la
+// verificación cuentan como confirmadas). Va después de requireAuth.
+export const requireVerifiedEmail = (req, res, next) => {
+  if (req.user?.emailVerified) return next();
+  return res.status(403).send({
+    status: 'error',
+    code: 'EMAIL_NOT_VERIFIED',
+    error: `Confirma tu email para pedir y reservar libros: te enviamos un link a ${req.user?.email}.`,
+  });
 };

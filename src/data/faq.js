@@ -9,6 +9,7 @@ import { LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MINUTES } from '../utils/loginLimiter.
 import { SESSION_HOURS } from '../utils/auth.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { CONTACT_TOPICS } from '../utils/contact.js';
+import { VERIFY_HOURS } from '../utils/emailVerification.js';
 
 const days = (count) => `${count} ${count === 1 ? 'día' : 'días'}`;
 const books = (count) => `${count} ${count === 1 ? 'libro' : 'libros'}`;
@@ -119,6 +120,15 @@ export const buildFaq = () => [
           'Al crear la contraseña nueva se cierran todas las sesiones abiertas de tu cuenta.',
         ],
         keywords: 'recuperar olvide clave restablecer email link',
+      },
+      {
+        id: 'confirmar-email',
+        q: '¿Por qué tengo que confirmar mi email?',
+        a: [
+          `Al crear la cuenta te enviamos un link: ábrelo y toca "Confirmar mi email". Hasta entonces puedes ver el catálogo, pero no pedir ni reservar libros. Así sabemos que la casilla es tuya y podemos responderte.`,
+          `El link vence en ${VERIFY_HOURS} horas. Si no te llegó o venció, toca "Reenviar email" en el aviso de arriba de la página.`,
+        ],
+        keywords: 'confirmar verificar email correo link registro no llego',
       },
       {
         id: 'cambiar-datos',

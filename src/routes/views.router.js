@@ -14,6 +14,7 @@ import { CONTACT_KEEP_DAYS, CONTACT_LIMITS, CONTACT_TOPICS } from '../utils/cont
 import contactMessageModel from '../dao/models/ContactMessage.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { findValidReset } from '../utils/passwordReset.js';
+import { VERIFY_HOURS, findValidVerification } from '../utils/emailVerification.js';
 import { HOLD_DAYS, MAX_RESERVATIONS, bookState, isHeldFor, releaseExpiredHolds, reservationsOf } from '../utils/reservations.js';
 
 const router = Router();
@@ -23,6 +24,7 @@ const router = Router();
 router.use(asyncHandler(async (req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.maxLoans = MAX_ACTIVE_LOANS;
+  res.locals.maxReservations = MAX_RESERVATIONS;
   res.locals.overdueCount = 0;
   res.locals.readyHolds = [];
   await releaseExpiredHolds();
@@ -285,6 +287,23 @@ router.get('/ayuda', (req, res) => {
     draft: book && chosen === 'libro' ? `Me gustaría que sumen "${book}".` : '',
   });
 });
+
+// Link del email de confirmación. La página muestra el botón que confirma (un POST): abrir el
+// link no alcanza, así un programa de correo que lo revisa no lo consume por su cuenta.
+// no-referrer: el token está en la URL y no tiene que viajar a ningún otro sitio.
+router.get('/verificar', asyncHandler(async (req, res) => {
+  res.set('Referrer-Policy', 'no-referrer');
+  const token = typeof req.query.token === 'string' ? req.query.token : '';
+  const pending = await findValidVerification(token);
+  const owner = pending ? await usersService.getUserById(pending.user) : null;
+  res.render('verify', {
+    title: 'Confirmar email',
+    valid: Boolean(owner),
+    token,
+    email: owner?.email,
+    verifyHours: VERIFY_HOURS,
+  });
+}));
 
 // Olvidé mi contraseña: pedir el link por email.
 router.get('/recuperar', (req, res) => res.render('forgot', { title: 'Recuperar contraseña' }));

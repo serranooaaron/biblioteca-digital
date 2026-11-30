@@ -37,6 +37,7 @@ paths:
         '200': { description: Préstamo creado correctamente. }
         '400': { description: El libro ya está prestado o el usuario alcanzó el límite de 3 préstamos. }
         '401': { description: Sin sesión. }
+        '403': { description: 'La cuenta todavía no confirmó su email (code: EMAIL_NOT_VERIFIED).' }
         '404': { description: Libro no encontrado. }
   /api/loans/{uid}/{bid}:
     post:
