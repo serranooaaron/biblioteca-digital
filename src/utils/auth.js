@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 
 export const COOKIE_NAME = 'bibliotecaToken';
-const TOKEN_TTL_SECONDS = 60 * 60 * 8; // 8 horas
+export const SESSION_HOURS = 8;
+const TOKEN_TTL_SECONDS = 60 * 60 * SESSION_HOURS;
 
 const isTest = () => process.env.NODE_ENV === 'test' || process.env.npm_lifecycle_event === 'test';
 

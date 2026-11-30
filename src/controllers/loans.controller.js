@@ -1,10 +1,9 @@
 import mongoose from 'mongoose';
 import BookDTO from '../dto/Book.dto.js';
 import { booksService, loansService, reservationsService, usersService } from '../services/index.js';
-import { dueDateFrom, loanStatus } from '../utils/loans.js';
+import { MAX_ACTIVE_LOANS, dueDateFrom, loanStatus } from '../utils/loans.js';
 import { assignHold, isHeld, isHeldFor, releaseExpiredHolds } from '../utils/reservations.js';
 
-const MAX_ACTIVE_LOANS = 3;
 const USER_FIELDS = 'first_name last_name email';
 const BOOK_FIELDS = 'title author publishedYear cover';
 

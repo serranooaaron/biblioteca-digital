@@ -2,7 +2,7 @@
   <section class="auth__card">
     <p class="eyebrow">Nueva cuenta</p>
     <h1>Crear cuenta</h1>
-    <p class="auth__lead">Con tu cuenta puedes tener hasta 3 libros prestados a la vez.</p>
+    <p class="auth__lead">Con tu cuenta puedes tener hasta {{maxLoans}} libros prestados a la vez.</p>
 
     <form class="auth__form" data-auth-form="/api/sessions/register" data-next="{{next}}" novalidate>
       <div class="auth__row">

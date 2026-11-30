@@ -24,6 +24,7 @@
         <nav class="main-nav" id="main-nav" aria-label="Principal">
           <a href="/" {{#if (eq currentPath "/")}}aria-current="page"{{/if}}>Inicio</a>
           <a href="/catalogo" {{#if (eq currentPath "/catalogo")}}aria-current="page"{{/if}}>Catálogo</a>
+          <a href="/ayuda" {{#if (eq currentPath "/ayuda")}}aria-current="page"{{/if}}>Ayuda</a>
           {{#if user}}<a href="/mis-prestamos" {{#if (eq currentPath "/mis-prestamos")}}aria-current="page"{{/if}}>Mis préstamos</a>{{/if}}
           {{#if isAdmin}}<a href="/admin" {{#if (eq currentPath "/admin")}}aria-current="page"{{/if}}>Administrar</a>{{/if}}
         </nav>
@@ -71,6 +72,7 @@
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <span>© Biblioteca Digital · Proyecto de Aaron Serrano</span>
+        <span><a href="/ayuda">Ayuda y preguntas frecuentes</a></span>
         <span><a href="/docs">Documentación de la API</a></span>
       </div>
     </footer>
