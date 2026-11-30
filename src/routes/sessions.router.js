@@ -13,5 +13,7 @@ router.put('/profile', requireAuth, asyncHandler(sessionsController.updateProfil
 router.put('/password', requireAuth, asyncHandler(sessionsController.changePassword));
 router.post('/forgot', asyncHandler(sessionsController.forgotPassword));
 router.post('/reset', asyncHandler(sessionsController.resetPassword));
+router.post('/verify', asyncHandler(sessionsController.verifyEmail));
+router.post('/verify/resend', requireAuth, asyncHandler(sessionsController.resendVerification));
 
 export default router;

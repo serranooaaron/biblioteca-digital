@@ -1,7 +1,7 @@
 import { api } from './app.js';
 import { passwordChecks } from './passwordPolicy.js';
 
-// Formularios de "olvidé mi contraseña" y "crear contraseña nueva": validan en el navegador,
+// Formularios de "olvidé mi contraseña", "crear contraseña nueva" y "confirmar email": validan en el navegador,
 // envían con el botón deshabilitado y, al terminar, reemplazan el formulario por el aviso.
 const wire = (form, { url, done }) => {
   if (!form) return;
@@ -42,6 +42,12 @@ const wire = (form, { url, done }) => {
 };
 
 wire(document.querySelector('[data-forgot-form]'), { url: '/api/sessions/forgot' });
+
+// Confirmar el email: un solo botón; al terminar, el link al catálogo.
+wire(document.querySelector('[data-verify-form]'), {
+  url: '/api/sessions/verify',
+  done: () => { document.querySelector('[data-catalog-link]').hidden = false; },
+});
 
 const resetForm = document.querySelector('[data-reset-form]');
 if (resetForm) {

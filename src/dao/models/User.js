@@ -36,6 +36,12 @@ const schema = new mongoose.Schema({
         default: 0,
         min: 0
     },
+    // Email confirmado con el link del registro. Sin valor por defecto a propósito: las cuentas
+    // anteriores a la verificación no tienen el campo y cuentan como confirmadas; solo el
+    // registro crea cuentas con false (ver isEmailVerified en utils/emailVerification.js).
+    emailVerified: {
+        type: Boolean
+    },
     books:{
         type:[
             {

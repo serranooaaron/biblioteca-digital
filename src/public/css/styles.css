@@ -371,6 +371,12 @@ h1, h2 { text-wrap: balance; }
 .ready-alert:hover, .ready-alert:active { background: #174a3e; }
 .ready-alert:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 .ready-alert .container { display: block; overflow-wrap: anywhere; }
+/* Aviso "confirma tu email": texto y botón para reenviar el link */
+.verify-alert { padding: 10px 0; background: #f6e7c8; border-bottom: 1px solid var(--border); color: var(--gold-ink); font-size: 0.92rem; }
+.verify-alert__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.verify-alert p { overflow-wrap: anywhere; min-width: 0; }
+.verify-alert .btn { min-height: 40px; }
+.verify__email, .verify__hint { overflow-wrap: anywhere; }
 
 .table-wrap { position: relative; overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
 .table { width: 100%; border-collapse: collapse; min-width: 560px; }
