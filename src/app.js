@@ -10,6 +10,7 @@ import { engine } from 'express-handlebars';
 import usersRouter from './routes/users.router.js';
 import booksRouter from './routes/books.router.js';
 import chatRouter from './routes/chat.router.js';
+import contactRouter from './routes/contact.router.js';
 import loansRouter from './routes/loans.router.js';
 import reservationsRouter from './routes/reservations.router.js';
 import sessionsRouter from './routes/sessions.router.js';
@@ -74,6 +75,7 @@ app.use('/api/books', booksRouter);
 app.use('/api/loans', loansRouter);
 app.use('/api/reservations', reservationsRouter);
 app.use('/api/sessions', sessionsRouter);
+app.use('/api/contact', contactRouter);
 
 app.use('/api', (req, res) => res.status(404).send({ status: 'error', error: 'Ruta no encontrada' }));
 app.use('/', viewsRouter);

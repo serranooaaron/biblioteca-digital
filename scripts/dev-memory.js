@@ -23,6 +23,9 @@ const DEMO_LOANS = [
 const mongod = await MongoMemoryServer.create();
 process.env.MONGO_URL = mongod.getUri();
 process.env.JWT_SECRET ||= crypto.randomBytes(32).toString('hex');
+// Con la base en memoria los emails salen por consola: una prueba local nunca le escribe a
+// nadie, aunque el .env tenga la clave de Brevo (dotenv no pisa una variable ya definida).
+process.env.BREVO_API_KEY = '';
 
 // Reseñas de ejemplo de libros que el lector ya devolvió.
 const DEMO_REVIEWS = [

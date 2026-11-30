@@ -10,6 +10,8 @@ import asyncHandler from '../utils/asyncHandler.js';
 import { escapeRegex } from '../utils/index.js';
 import { LOAN_DAYS, MAX_ACTIVE_LOANS, loanStatus } from '../utils/loans.js';
 import { buildFaq } from '../data/faq.js';
+import { CONTACT_KEEP_DAYS, CONTACT_LIMITS, CONTACT_TOPICS } from '../utils/contact.js';
+import contactMessageModel from '../dao/models/ContactMessage.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { findValidReset } from '../utils/passwordReset.js';
 import { HOLD_DAYS, MAX_RESERVATIONS, bookState, isHeldFor, releaseExpiredHolds, reservationsOf } from '../utils/reservations.js';
@@ -185,15 +187,33 @@ router.get('/perfil', requireAuth, (req, res) => {
   });
 });
 
-const ADMIN_TABS = ['libros', 'prestamos', 'usuarios'];
+const ADMIN_TABS = ['libros', 'prestamos', 'usuarios', 'mensajes'];
+const MESSAGES_SHOWN = 100;
+
+// Mensajes del contacto: pendientes primero ("pendiente" < "respondido") y los más nuevos arriba.
+// El link "Responder" abre el cliente de correo con el asunto armado.
+const contactMessages = async () => {
+  const messages = await contactMessageModel.find({}).sort({ status: 1, createdAt: -1 }).limit(MESSAGES_SHOWN).lean();
+  return messages.map((message) => {
+    const topic = CONTACT_TOPICS[message.topic];
+    return {
+      ...message,
+      topicLabel: topic?.label ?? message.topic,
+      pending: message.status === 'pendiente',
+      replyHref: `mailto:${message.email}?subject=${encodeURIComponent(`Re: ${topic?.label ?? 'tu consulta'} · Biblioteca Digital`)}`,
+    };
+  });
+};
 
 router.get('/admin', requireAdmin, asyncHandler(async (req, res) => {
   const tab = ADMIN_TABS.includes(req.query.tab) ? req.query.tab : 'libros';
-  const [books, activeLoans, users, waiting] = await Promise.all([
+  const [books, activeLoans, users, waiting, pendingMessages, messages] = await Promise.all([
     booksService.getAll({}).sort({ title: 1 }).lean(),
     loansService.getAll({ returned: false }).sort({ createdAt: -1 }).populate('user', 'first_name last_name email').populate('book', 'title author').lean(),
     usersService.getAll({}).sort({ last_name: 1, first_name: 1 }).lean(),
     reservationsService.waitingByBook(),
+    contactMessageModel.countDocuments({ status: 'pendiente' }),
+    tab === 'mensajes' ? contactMessages() : [],
   ]);
 
   const currentLoans = activeLoans
@@ -207,6 +227,10 @@ router.get('/admin', requireAdmin, asyncHandler(async (req, res) => {
     isBooks: tab === 'libros',
     isLoans: tab === 'prestamos',
     isUsers: tab === 'usuarios',
+    isMessages: tab === 'mensajes',
+    pendingMessages,
+    messages,
+    messagesLimit: MESSAGES_SHOWN,
     books: books.map((book) => ({ ...BookDTO.getPublicFrom(book), waiting: waiting[String(book._id)] || 0 })),
     // Los apartados no se ofrecen para prestar a mano: esperan al lector de la lista.
     availableBooks: books.filter((book) => book.available && !BookDTO.getPublicFrom(book).held),
@@ -237,12 +261,29 @@ router.get('/register', authPage('register', 'Crear cuenta'));
 
 // Preguntas frecuentes. El texto para el buscador se arma acá, sin tildes ni mayúsculas.
 const searchable = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-router.get('/ayuda', (_req, res) => {
+router.get('/ayuda', (req, res) => {
   const sections = buildFaq().map((section) => ({
     ...section,
     items: section.items.map((item) => ({ ...item, searchText: searchable(`${section.title} ${item.q} ${item.a.join(' ')} ${item.keywords ?? ''}`) })),
   }));
-  res.render('help', { title: 'Preguntas frecuentes', sections });
+  // Contacto: ?tema=libro|prestamo elige el tema y ?libro=... (desde una búsqueda sin
+  // resultados del catálogo) deja el mensaje empezado.
+  const chosen = Object.hasOwn(CONTACT_TOPICS, req.query.tema) ? req.query.tema : 'libro';
+  const book = typeof req.query.libro === 'string' ? req.query.libro.trim().slice(0, 80) : '';
+  const topics = Object.entries(CONTACT_TOPICS).map(([value, topic]) => ({
+    value,
+    label: topic.label,
+    hint: topic.hint,
+    selected: value === chosen,
+  }));
+  res.render('help', {
+    title: 'Preguntas frecuentes',
+    sections,
+    topics,
+    limits: CONTACT_LIMITS,
+    keepDays: CONTACT_KEEP_DAYS,
+    draft: book && chosen === 'libro' ? `Me gustaría que sumen "${book}".` : '',
+  });
 });
 
 // Olvidé mi contraseña: pedir el link por email.

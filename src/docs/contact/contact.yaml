@@ -1,0 +1,47 @@
+paths:
+  /api/contact:
+    post:
+      tags: [Contact]
+      summary: Enviar un mensaje al equipo de selección de libros o al responsable de préstamos
+      description: >
+        El mensaje queda guardado para el panel y se avisa por email al equipo del tema, con
+        "responder a" la persona que escribió. Con sesión iniciada, nombre y email salen de la
+        cuenta. Hasta 3 mensajes por email y conexión y 5 por conexión cada hora.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [topic, message]
+              properties:
+                topic: { type: string, enum: [libro, prestamo] }
+                name: { type: string, maxLength: 80, description: Obligatorio sin sesión. }
+                email: { type: string, format: email, description: Obligatorio sin sesión. }
+                message: { type: string, minLength: 10, maxLength: 2000 }
+      responses:
+        '201': { description: Mensaje recibido. }
+        '400': { description: Falta un dato o tiene un formato inválido. }
+        '429': { description: Demasiados mensajes desde esta conexión. }
+  /api/contact/{id}:
+    patch:
+      tags: [Contact]
+      summary: Marcar un mensaje como respondido o volverlo a pendiente (administrador)
+      description: Un mensaje respondido se borra solo a los 180 días.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [pendiente, respondido] }
+      responses:
+        '200': { description: Estado actualizado. }
+        '400': { description: Estado inválido. }
+        '401': { description: Hay que iniciar sesión. }
+        '403': { description: Solo para administradores. }
+        '404': { description: Mensaje no encontrado. }

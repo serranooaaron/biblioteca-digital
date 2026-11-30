@@ -15,6 +15,7 @@
     <a href="/admin?tab=libros" {{#if isBooks}}aria-current="page"{{/if}}>Libros</a>
     <a href="/admin?tab=prestamos" {{#if isLoans}}aria-current="page"{{/if}}>Préstamos activos <small>{{activeLoans.length}}</small></a>
     <a href="/admin?tab=usuarios" {{#if isUsers}}aria-current="page"{{/if}}>Usuarios</a>
+    <a href="/admin?tab=mensajes" {{#if isMessages}}aria-current="page"{{/if}}>Mensajes <small data-pending-badge {{#unless pendingMessages}}hidden{{/unless}}><span data-pending-number>{{pendingMessages}}</span><span class="sr-only"> sin responder</span></small></a>
   </nav>
 
   {{#if isBooks}}
@@ -128,6 +129,34 @@
           </tbody>
         </table>
       </div>
+    </section>
+  {{/if}}
+
+  {{#if isMessages}}
+    <section aria-label="Mensajes de contacto">
+      <div class="panel-head">
+        <p><span data-pending-text>{{pendingMessages}} {{plural pendingMessages "mensaje pendiente" "mensajes pendientes"}}</span>. Llegan desde el formulario de <a class="link" href="/ayuda#contacto">Ayuda</a>.</p>
+      </div>
+      <div class="messages" data-messages>
+        {{#each messages}}
+          <article class="message {{#if pending}}message--pending{{/if}}" data-message="{{_id}}">
+            <header class="message__head">
+              <span class="badge {{#if pending}}badge--off{{else}}badge--ok{{/if}}" data-message-badge>{{#if pending}}Pendiente{{else}}Respondido{{/if}}</span>
+              <span class="badge">{{topicLabel}}</span>
+              <span class="message__date">{{date createdAt}}</span>
+            </header>
+            <p class="message__from"><strong>{{name}}</strong> · {{email}}{{#unless user}} <small>(sin cuenta)</small>{{/unless}}</p>
+            <p class="message__text">{{message}}</p>
+            <div class="message__actions">
+              <a class="btn btn--sm" href="{{replyHref}}">Responder por email</a>
+              <button class="btn btn--sm {{#if pending}}btn--primary{{/if}}" type="button" data-message-status="{{#if pending}}respondido{{else}}pendiente{{/if}}">{{#if pending}}Marcar como respondido{{else}}Volver a pendiente{{/if}}</button>
+            </div>
+          </article>
+        {{else}}
+          <div class="empty-state"><h3>No hay mensajes</h3><p>Cuando alguien use el formulario de contacto de Ayuda, su mensaje aparece acá.</p></div>
+        {{/each}}
+      </div>
+      {{#if (eq messages.length messagesLimit)}}<p class="field__hint">Se muestran los {{messagesLimit}} más recientes.</p>{{/if}}
     </section>
   {{/if}}
 </main>

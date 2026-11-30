@@ -8,6 +8,7 @@ import { RESET_MINUTES } from '../utils/passwordReset.js';
 import { LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MINUTES } from '../utils/loginLimiter.js';
 import { SESSION_HOURS } from '../utils/auth.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
+import { CONTACT_TOPICS } from '../utils/contact.js';
 
 const days = (count) => `${count} ${count === 1 ? 'día' : 'días'}`;
 const books = (count) => `${count} ${count === 1 ? 'libro' : 'libros'}`;
@@ -144,6 +145,29 @@ export const buildFaq = () => [
         q: '¿Cuánto dura la sesión?',
         a: [`${SESSION_HOURS} horas. Después vuelves a ingresar con tu email y contraseña.`],
         keywords: 'sesion cerrar salir',
+      },
+    ],
+  },
+  {
+    id: 'contacto',
+    title: 'Sugerencias y consultas',
+    items: [
+      {
+        id: 'sugerir-libro',
+        q: '¿Puedo sugerir un libro para el catálogo?',
+        a: [
+          `Sí: al final de esta página, en "Escríbenos", elige "${CONTACT_TOPICS.libro.label}" y cuéntanos título y autor. Le llega al equipo que elige los libros y te responde por email.`,
+          'Si buscas un libro en el Catálogo y no aparece, la misma búsqueda te ofrece sugerirlo.',
+        ],
+        keywords: 'sugerencia sugerir pedir nuevo libro falta catalogo contacto',
+      },
+      {
+        id: 'consulta-prestamo',
+        q: '¿A quién le consulto por un préstamo o una reserva?',
+        a: [
+          `Al responsable de préstamos: al final de esta página elige "${CONTACT_TOPICS.prestamo.label}". También llegas desde "Mis préstamos". Te responde por email.`,
+        ],
+        keywords: 'contacto consulta responsable email mail escribir reclamo',
       },
     ],
   },

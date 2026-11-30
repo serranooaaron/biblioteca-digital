@@ -123,3 +123,36 @@ usersTable?.addEventListener('click', async (event) => {
   button.disabled = true;
   api(`/api/users/${row.dataset.user}`, { method: 'DELETE' }).then(() => reloadWith('Usuario borrado'), failWith(button));
 });
+
+/* ---------- Mensajes de contacto ---------- */
+// Marcar como respondido (o volver a pendiente) cambia la tarjeta y los contadores en el lugar, sin recargar.
+const updatePending = (change) => {
+  const number = document.querySelector('[data-pending-number]');
+  const pending = Math.max(0, Number(number.textContent) + change);
+  number.textContent = pending;
+  document.querySelector('[data-pending-badge]').hidden = pending === 0;
+  document.querySelector('[data-pending-text]').textContent = `${pending} ${pending === 1 ? 'mensaje pendiente' : 'mensajes pendientes'}`;
+};
+document.querySelector('[data-messages]')?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-message-status]');
+  if (!button) return;
+  const card = button.closest('[data-message]');
+  const status = button.dataset.messageStatus;
+  button.disabled = true;
+  api(`/api/contact/${card.dataset.message}`, { method: 'PATCH', body: { status } })
+    .then(() => {
+      const answered = status === 'respondido';
+      card.classList.toggle('message--pending', !answered);
+      const badge = card.querySelector('[data-message-badge]');
+      badge.textContent = answered ? 'Respondido' : 'Pendiente';
+      badge.classList.toggle('badge--ok', answered);
+      badge.classList.toggle('badge--off', !answered);
+      button.dataset.messageStatus = answered ? 'pendiente' : 'respondido';
+      button.textContent = answered ? 'Volver a pendiente' : 'Marcar como respondido';
+      button.classList.toggle('btn--primary', !answered);
+      button.disabled = false;
+      updatePending(answered ? -1 : 1);
+      toast(answered ? 'Mensaje marcado como respondido' : 'Mensaje de nuevo pendiente');
+    })
+    .catch(failWith(button));
+});
