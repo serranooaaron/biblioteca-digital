@@ -7,8 +7,12 @@ import books from './books.js';
 import { createHash } from '../utils/index.js';
 
 // Carga los libros por título y autor (no duplica si se corre varias veces).
-export const seedBooks = () =>
-  bookModel.bulkWrite(
+const EDITION_FIELDS = ['isbn', 'publisher', 'coverId', 'openLibraryWork', 'openLibraryEdition', 'genres'];
+
+// Crea los libros que faltan. A los que ya existían sin datos de la edición (nunca se
+// completaron desde el panel) les suma ISBN, editorial, portada y géneros, sin pisar nada más.
+export const seedBooks = async () => {
+  await bookModel.bulkWrite(
     books.map((book) => ({
       updateOne: {
         filter: { title: book.title, author: book.author },
@@ -17,6 +21,15 @@ export const seedBooks = () =>
       },
     }))
   );
+  return bookModel.bulkWrite(
+    books.map((book) => ({
+      updateOne: {
+        filter: { title: book.title, author: book.author, openLibraryWork: null, isbn: null },
+        update: { $set: Object.fromEntries(EDITION_FIELDS.filter((key) => book[key] !== undefined).map((key) => [key, book[key]])) },
+      },
+    }))
+  );
+};
 
 // Registra un préstamo de ejemplo con el vencimiento a tantos días de hoy (negativo = vencido).
 export const seedLoan = async ({ user, title, daysLeft }) => {

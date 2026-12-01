@@ -14,6 +14,7 @@ router.delete('/:bid/reviews/:rid', requireAuth, asyncHandler(reviewsController.
 
 // El catálogo es público; crear, editar y borrar libros es solo para administradores.
 router.get('/', asyncHandler(booksController.getAllBooks));
+router.get('/lookup', requireAdmin, asyncHandler(booksController.lookupBook));
 router.post('/', requireAdmin, asyncHandler(booksController.createBook));
 router.post('/withcover', requireAdmin, uploader.single('cover'), asyncHandler(booksController.createBookWithCover));
 router.put('/:bid', requireAdmin, uploader.single('cover'), asyncHandler(booksController.updateBook));

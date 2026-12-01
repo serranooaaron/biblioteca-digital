@@ -33,7 +33,17 @@
     </div>
     <button class="btn btn--primary" type="submit">Buscar</button>
     {{#if hasFilters}}<a class="btn btn--ghost" href="/catalogo">Limpiar</a>{{/if}}
+    {{#if genre}}<input type="hidden" name="genero" value="{{genre}}" />{{/if}}
   </form>
+
+  {{#if genreChips.length}}
+    <nav class="genre-chips" aria-label="Géneros">
+      <a class="genre-chip" href="{{allGenresHref}}" {{#unless genre}}aria-current="page"{{/unless}}>Todos los géneros</a>
+      {{#each genreChips}}
+        <a class="genre-chip" href="{{href}}" {{#if active}}aria-current="page"{{/if}}>{{label}} <span>{{count}}</span></a>
+      {{/each}}
+    </nav>
+  {{/if}}
 
   <section class="book-grid">
     {{#each books}}

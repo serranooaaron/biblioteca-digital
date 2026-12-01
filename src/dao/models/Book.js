@@ -7,6 +7,15 @@ const schema = new mongoose.Schema({
   available: { type: Boolean, default: true },
   borrower: { type: mongoose.SchemaTypes.ObjectId, ref: 'Users' },
   cover: String,
+  // Datos de la edición que tiene la biblioteca, completados a mano o desde Open Library.
+  isbn: { type: String, default: null },
+  publisher: { type: String, default: null },
+  // Portada de Open Library (número de portada) y obra/edición, para el link de cortesía.
+  // Una portada subida desde el panel (cover) tiene prioridad sobre esta.
+  coverId: { type: Number, default: null },
+  openLibraryWork: { type: String, default: null },
+  openLibraryEdition: { type: String, default: null },
+  genres: { type: [String], default: [] },
   // Se recalculan con cada reseña, así el catálogo no agrega todas las reseñas en cada listado.
   ratingAvg: { type: Number, default: 0 },
   ratingCount: { type: Number, default: 0 },
@@ -18,5 +27,7 @@ const schema = new mongoose.Schema({
 // Para encontrar rápido los apartados vencidos y los que esperan a un lector.
 schema.index({ heldUntil: 1 }, { sparse: true });
 schema.index({ heldFor: 1 }, { sparse: true });
+// Filtro del catálogo por género.
+schema.index({ genres: 1 });
 
 export default mongoose.model('Books', schema);

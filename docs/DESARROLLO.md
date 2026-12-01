@@ -5,6 +5,79 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Portadas, datos de la edición, géneros y links de compra (01/12/2026)
+
+### Qué se agregó
+
+| Pieza | Archivo | Para qué |
+|---|---|---|
+| Campos `isbn`, `publisher`, `coverId`, `openLibraryWork`, `openLibraryEdition`, `genres` e índice `{ genres }` | `src/dao/models/Book.js` | Datos de la edición que tiene la biblioteca |
+| `GENRES`, `normalizeIsbn`, `readBookExtras`, `suggestGenres`, `coverUrl`, `openLibraryUrl`, `storeLinks` | `src/utils/bookCatalog.js` | Validación, géneros, portada y links a librerías |
+| `openLibrary.search`, `toCandidate` | `src/services/openLibrary.js` | Búsqueda en Open Library por título y autor (con `fetch`, sin clave) |
+| `GET /api/books/lookup` | `src/controllers/books.controller.js` | Solo administradores: el panel busca a través del servidor |
+| "Datos de la edición" en el formulario del libro | `src/views/admin.handlebars`, `src/public/js/admin.js` | Buscar, elegir la edición, revisar ISBN, editorial, portada y géneros |
+| Portada con respaldo | `src/views/partials/cover.handlebars`, `src/public/js/app.js` | La subida o la de Open Library; si no carga, la tapa generada |
+| "Comprar este libro", edición y géneros | `src/views/book.handlebars` | Links a Buscalibre, Yenny - El Ateneo, Cúspide y Mercado Libre, y crédito a Open Library |
+| Filtro por género | `/catalogo?genero=` en `src/routes/views.router.js`, `?genre=` en `GET /api/books` | Chips con la cantidad de libros de cada género |
+| Datos de ejemplo | `src/data/books.js`, `seedBooks` | Los 14 libros con ISBN, editorial, portada y géneros elegidos a mano |
+| Ayuda | `src/data/faq.js` | "¿Dónde puedo comprar un libro del catálogo?" y "¿De dónde salen las portadas y los géneros?" |
+
+### Cómo funciona
+
+1. **Buscar en el panel.**
+   - "Buscar en Open Library" usa el título y el autor del formulario y llama a `GET /api/books/lookup`.
+   - El servidor consulta `search.json` con `lang=es`, así cada obra trae su mejor edición en español, y se identifica con un User-Agent de la app.
+   - `toCandidate` toma de la edición el ISBN-13 (o el 10), la editorial, el año y la portada. Si no hay edición, usa la portada de la obra.
+   - También sugiere géneros con los temas de la obra y quita las ediciones repetidas.
+   - El panel muestra hasta 5 resultados, armados con `textContent`. "Usar estos datos" completa el formulario y no toca el título: el administrador revisa y guarda.
+2. **Guardar.**
+   - `readBookExtras` lee solo los campos extra que vinieron: un campo vacío borra el dato.
+   - El ISBN se guarda sin guiones y tiene que tener el dígito verificador correcto.
+   - La portada es un entero; la obra y la edición tienen que tener el formato de Open Library (`/works/OL…W`, `/books/OL…M`); los géneros, ser de la lista y como mucho 5.
+   - Sirve igual para el JSON del alta y para el formulario multipart de la edición. El formulario manda un campo `genres` vacío, así desmarcar todos los géneros los borra.
+3. **Mostrar.**
+   - `BookDTO` arma `coverSrc` y `coverLarge`: la portada subida si existe y, si no, `covers.openlibrary.org/b/id/<n>-M|L.jpg?default=false`.
+   - Con `default=false` una portada inexistente responde 404. `app.js` cambia esa imagen, y cualquier portada que no carga, por la tapa generada que la vista dejó oculta al lado.
+   - La portada de la página del libro carga sin esperar; las del catálogo, cuando se ven.
+4. **Comprar.**
+   - Buscalibre busca por ISBN si lo hay, y lleva a esa edición. Yenny - El Ateneo y Cúspide buscan por título y autor. Mercado Libre usa su listado con el título y el autor en minúsculas, sin tildes, separados por guiones.
+   - Los links se abren en otra pestaña con `rel="noopener noreferrer"`.
+   - Abajo va el crédito a Open Library con el link a la edición.
+5. **Filtrar.**
+   - Un `$unwind` y un `$group` cuentan los libros de cada género. El catálogo ofrece solo los géneros con libros, más el elegido.
+   - Cada chip conserva la búsqueda, la disponibilidad y el orden.
+   - Un género que no está en la lista se ignora.
+
+### Por qué
+
+- **Open Library y no Google Books:** no pide clave ni obliga a mostrar una marca, y trae ediciones en español con portada. Google Books exige mostrar su marca y enlazar a Google Books, y sin clave respondió "demasiados pedidos".
+- **Portada por número y no por ISBN:** Open Library limita a 100 pedidos cada 5 minutos por IP las portadas pedidas por ISBN; las pedidas por número no tienen límite.
+- **Portadas desde Open Library y no copiadas al servidor:** en Render los archivos subidos se pierden en cada deploy. Por eso también se agregó el respaldo: una portada subida que ya no existe muestra la tapa generada en lugar de una imagen rota.
+- **ISBN para una librería, título y autor para las demás:** un libro tiene muchas ediciones con ISBN distintos. El ISBN lleva a la edición exacta en Buscalibre (comprobado con *Rayuela*); en las demás, buscar una edición que no tienen dejaría la página vacía.
+- **Los géneros son una sugerencia:** los temas de Open Library son ruidosos (*1984* aparece con "short stories" y "fantasy"). El panel los marca y el administrador decide. En los libros de ejemplo se eligieron a mano.
+- **La búsqueda pasa por el servidor:** la cabecera de seguridad no deja que el navegador hable con otros sitios (`connect-src 'self'`), y así solo un administrador puede usarla.
+
+### Tests
+
+`test/bookData.test.js` (19 tests):
+- **Validación:** ISBN-10 e ISBN-13 con dígito verificador; campos que vinieron o no; datos inválidos, con operadores `$` y nombres heredados; sugerencia de géneros.
+- **Links:** por ISBN o por título y autor; caracteres especiales sin parámetros de más.
+- **Open Library:**
+  - la edición en español y la portada de la obra como respaldo;
+  - `lang=es` y un User-Agent sin datos personales;
+  - sin ediciones repetidas;
+  - un error claro si falla o no responde;
+  - la búsqueda del panel, solo para administradores y con el título validado.
+- **Guardar:** alta con datos validados e ignorando `ratingAvg` y `available`; un ISBN inválido no crea nada; edición multipart; un lector no puede editar.
+- **Catálogo y página:**
+  - filtro por género, géneros inventados y chips que conservan la búsqueda;
+  - edición escapada, portada grande, links y crédito;
+  - la portada subida tiene prioridad;
+  - un libro sin datos se ve como antes.
+- **Seed y ayuda:** completa los libros sin datos sin pisar los editados; las preguntas nuevas.
+
+---
+
 ## Avisos por email: reserva lista y préstamo por vencer (01/12/2026)
 
 ### Qué se agregó

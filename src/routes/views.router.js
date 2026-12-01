@@ -11,6 +11,8 @@ import { escapeRegex } from '../utils/index.js';
 import { LOAN_DAYS, MAX_ACTIVE_LOANS, loanStatus } from '../utils/loans.js';
 import { buildFaq } from '../data/faq.js';
 import { CONTACT_KEEP_DAYS, CONTACT_LIMITS, CONTACT_TOPICS } from '../utils/contact.js';
+import { GENRES, GENRE_IDS, MAX_GENRES, openLibraryUrl, storeLinks } from '../utils/bookCatalog.js';
+import bookModel from '../dao/models/Book.js';
 import contactMessageModel from '../dao/models/ContactMessage.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { findValidReset } from '../utils/passwordReset.js';
@@ -78,6 +80,7 @@ router.get('/catalogo', asyncHandler(async (req, res) => {
   const q = req.query.q ? String(req.query.q).trim().slice(0, 80) : '';
   const status = ['available', 'loaned'].includes(req.query.status) ? req.query.status : '';
   const sort = SORTS[req.query.sort] ? req.query.sort : 'title';
+  const genre = GENRE_IDS.includes(req.query.genero) ? req.query.genero : '';
 
   const filter = {};
   if (q) {
@@ -86,8 +89,25 @@ router.get('/catalogo', asyncHandler(async (req, res) => {
     filter.$or = [{ title: pattern }, { author: pattern }];
   }
   if (status) filter.available = status === 'available';
+  if (genre) filter.genres = genre;
 
-  const [books, context] = await Promise.all([booksService.getAll(filter).sort(SORTS[sort]).lean(), readerContext(req)]);
+  // Géneros con libros en el catálogo, para no ofrecer filtros que dejan la página vacía.
+  const [books, context, genreCounts] = await Promise.all([
+    booksService.getAll(filter).sort(SORTS[sort]).lean(),
+    readerContext(req),
+    bookModel.aggregate([{ $unwind: '$genres' }, { $group: { _id: '$genres', count: { $sum: 1 } } }]),
+  ]);
+  const counts = Object.fromEntries(genreCounts.map((row) => [row._id, row.count]));
+  // Cada chip conserva la búsqueda, la disponibilidad y el orden elegidos.
+  const genreLink = (id) => {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (status) params.set('status', status);
+    if (sort !== 'title') params.set('sort', sort);
+    if (id) params.set('genero', id);
+    const query = params.toString();
+    return `/catalogo${query ? `?${query}` : ''}`;
+  };
 
   res.render('catalog', {
     title: 'Catálogo',
@@ -95,7 +115,12 @@ router.get('/catalogo', asyncHandler(async (req, res) => {
     q,
     status,
     sort,
-    hasFilters: Boolean(q || status || sort !== 'title'),
+    genre,
+    genreChips: GENRES.filter(({ id }) => counts[id] || id === genre).map(({ id, label }) => ({
+      id, label, count: counts[id] || 0, active: id === genre, href: genreLink(id === genre ? '' : id),
+    })),
+    allGenresHref: genreLink(''),
+    hasFilters: Boolean(q || status || sort !== 'title' || genre),
     loginNext: encodeURIComponent(req.originalUrl),
     ...readerLimits(req, context),
   });
@@ -123,6 +148,8 @@ router.get('/libros/:bid', asyncHandler(async (req, res, next) => {
   res.render('book', {
     title: book.title,
     book: { ...BookDTO.getPublicFrom(book), ...bookState(book, context) },
+    stores: storeLinks(book),
+    openLibraryUrl: openLibraryUrl(book),
     ...readerLimits(req, context),
     holdDays: HOLD_DAYS,
     reviews: reviews.map((review) => toPublicReview(review, req.user?.id)),
@@ -225,6 +252,8 @@ router.get('/admin', requireAdmin, asyncHandler(async (req, res) => {
 
   res.render('admin', {
     title: 'Administración',
+    genres: GENRES.map(({ id, label }) => ({ id, label })),
+    maxGenres: MAX_GENRES,
     tab,
     isBooks: tab === 'libros',
     isLoans: tab === 'prestamos',

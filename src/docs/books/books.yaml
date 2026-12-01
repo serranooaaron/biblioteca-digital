@@ -20,6 +20,19 @@ paths:
           description: Libro creado correctamente.
         '400':
           description: Faltan datos obligatorios.
+  /api/books/lookup:
+    get:
+      tags: [Books]
+      summary: Buscar un libro en Open Library para completar sus datos (administradores)
+      parameters:
+        - { in: query, name: title, required: true, schema: { type: string, maxLength: 150 } }
+        - { in: query, name: author, schema: { type: string, maxLength: 150 } }
+      responses:
+        '200': { description: Hasta 5 ediciones con ISBN, editorial, portada y géneros sugeridos. }
+        '400': { description: Falta el título. }
+        '401': { description: Sin sesión. }
+        '403': { description: Solo para administradores. }
+        '502': { description: Open Library no respondió. }
   /api/books/withcover:
     post:
       tags: [Books]
@@ -73,6 +86,13 @@ components:
         available: { type: boolean }
         borrower: { type: string }
         cover: { type: string }
+        coverSrc: { type: string, nullable: true, description: Portada a mostrar (la subida o la de Open Library). }
+        isbn: { type: string, nullable: true, description: ISBN-10 o ISBN-13 con dígito verificador válido, sin guiones. }
+        publisher: { type: string, nullable: true, maxLength: 120 }
+        coverId: { type: integer, nullable: true, description: Número de portada de Open Library. }
+        openLibraryWork: { type: string, nullable: true, example: /works/OL14860424W }
+        openLibraryEdition: { type: string, nullable: true, example: /books/OL47684105M }
+        genres: { type: array, maxItems: 5, items: { type: string, enum: [novela, cuentos, literatura-latinoamericana, ciencia-ficcion, fantasia, distopia, policial, clasicos, infantil, poesia, programacion] } }
     BookInput:
       type: object
       required: [title, author, publishedYear]
@@ -80,3 +100,9 @@ components:
         title: { type: string }
         author: { type: string }
         publishedYear: { type: integer }
+        isbn: { type: string, nullable: true, description: ISBN-10 o ISBN-13 con dígito verificador válido, sin guiones. }
+        publisher: { type: string, nullable: true, maxLength: 120 }
+        coverId: { type: integer, nullable: true, description: Número de portada de Open Library. }
+        openLibraryWork: { type: string, nullable: true, example: /works/OL14860424W }
+        openLibraryEdition: { type: string, nullable: true, example: /books/OL47684105M }
+        genres: { type: array, maxItems: 5, items: { type: string, enum: [novela, cuentos, literatura-latinoamericana, ciencia-ficcion, fantasia, distopia, policial, clasicos, infantil, poesia, programacion] } }

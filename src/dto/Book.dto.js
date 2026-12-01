@@ -1,4 +1,5 @@
 import path from 'path';
+import { coverUrl, genreLabel } from '../utils/bookCatalog.js';
 
 // Las portadas viejas se guardaban con la ruta del disco del servidor
 // (ej. ".../src/utils/../public/img/123-tapa.jpg"). Se convierten a la URL pública /img/123-tapa.jpg.
@@ -10,13 +11,15 @@ const toPublicCover = (cover) => {
 };
 
 export default class BookDTO {
-  static getBookInputFrom(book) {
+  // extras: campos ya validados por readBookExtras (ISBN, editorial, Open Library, géneros).
+  static getBookInputFrom(book, extras = {}) {
     return {
       title: book.title || '',
       author: book.author || '',
       publishedYear: Number(book.publishedYear),
       cover: book.cover || '',
       available: true,
+      ...extras,
     };
   }
 
@@ -25,6 +28,17 @@ export default class BookDTO {
     // No se expone para quién está apartado: solo si lo está y hasta cuándo.
     const { heldFor, heldUntil, ...rest } = plain;
     const held = Boolean(heldFor && heldUntil && new Date(heldUntil) > new Date());
-    return { ...rest, cover: toPublicCover(plain.cover), held, heldUntil: held ? heldUntil : null };
+    const cover = toPublicCover(plain.cover);
+    return {
+      ...rest,
+      cover,
+      // Portada a mostrar: la subida al panel y, si no hay, la de Open Library.
+      coverSrc: cover || coverUrl(plain.coverId, 'M'),
+      coverLarge: cover || coverUrl(plain.coverId, 'L'),
+      genres: plain.genres ?? [],
+      genreList: (plain.genres ?? []).map((id) => ({ id, label: genreLabel(id) })),
+      held,
+      heldUntil: held ? heldUntil : null,
+    };
   }
 }

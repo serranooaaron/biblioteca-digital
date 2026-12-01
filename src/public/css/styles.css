@@ -215,7 +215,10 @@ h1, h2 { text-wrap: balance; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* ===================== Portadas ===================== */
-.cover { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px 12px 12px 6px; box-shadow: var(--shadow); background: var(--surface-2); }
+.cover { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px 12px 12px 6px; box-shadow: var(--shadow); background: var(--surface-2); }
+/* El marco no ocupa lugar propio: la imagen y su tapa de respaldo se ubican como si fueran hijas directas. */
+.cover-frame { display: contents; }
+.cover--generated[hidden] { display: none; }
 .cover--generated {
   display: flex;
   flex-direction: column;
@@ -487,6 +490,44 @@ h1, h2 { text-wrap: balance; }
 .book-detail h1 { font-size: clamp(2rem, 5vw, 3rem); margin-top: 6px; }
 .book-detail__author { color: var(--muted); font-size: 1.15rem; margin-top: 6px; }
 .book-detail__status { margin-top: 14px; }
+.book-detail__edition { margin-top: 12px; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+/* Géneros: chips del catálogo (filtro) y de la página del libro */
+.genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.genre-chips--inline { margin: 12px 0 0; }
+.genre-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 18px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 0.88rem; font-weight: 600; transition: background-color 0.15s, border-color 0.15s; }
+.genre-chip span { color: var(--muted); font-weight: 500; }
+.genre-chip:hover { background: var(--surface-2); }
+.genre-chip[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.genre-chip[aria-current="page"] span { color: rgb(255 255 255 / 0.85); }
+/* Comprar este libro: links a librerías */
+.buy__note { color: var(--muted); margin: 0 0 14px; }
+.buy__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.buy__link { display: flex; flex-direction: column; gap: 2px; min-height: 56px; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); transition: background-color 0.15s, border-color 0.15s; }
+.buy__link span:first-child { font-weight: 700; color: var(--accent); }
+.buy__link span:first-child::after { content: " ↗"; }
+.buy__link small { color: var(--muted); }
+.buy__link:hover { background: var(--surface-2); border-color: var(--accent); }
+.buy__credit { margin-top: 14px; color: var(--muted); font-size: 0.85rem; }
+/* Panel: datos de la edición desde Open Library */
+.edition { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.edition legend { font-size: 0.85rem; font-weight: 600; color: var(--muted); padding: 0 4px; }
+.edition__lookup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.edition__status { min-height: 1.2em; margin: 0; font-size: 0.88rem; color: var(--muted); }
+.edition__results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edition__results:empty { display: none; }
+.edition__result { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.edition__result img { width: 40px; height: 60px; object-fit: cover; border-radius: 3px; flex-shrink: 0; background: var(--surface-2); }
+.edition__result div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.edition__result strong, .edition__result small { overflow-wrap: anywhere; }
+.edition__result small { color: var(--muted); font-size: 0.8rem; }
+.edition__cover { display: flex; align-items: center; gap: 12px; }
+.edition__cover[hidden] { display: none; }
+.edition__cover img { width: 60px; height: 90px; object-fit: cover; border-radius: 3px 6px 6px 3px; background: var(--surface-2); }
+.edition__cover p { margin: 0 0 4px; font-size: 0.85rem; color: var(--muted); }
+.edition__genres { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.edition__genres legend { margin-bottom: 6px; }
+.check { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 0.9rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 
 .reviews__layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .reviews__summary { display: flex; flex-direction: column; gap: 18px; padding: 20px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--border); }

@@ -2,15 +2,42 @@
   <nav class="crumbs" aria-label="Ruta"><a class="link" href="/catalogo">← Volver al catálogo</a></nav>
 
   <article class="book-detail" data-book="{{book._id}}">
-    <div class="book-detail__cover">{{#with book}}{{> cover}}{{/with}}</div>
+    <div class="book-detail__cover">{{#with book}}{{> cover large=true}}{{/with}}</div>
     <div class="book-detail__info">
       <p class="eyebrow">{{book.publishedYear}}</p>
       <h1>{{book.title}}</h1>
       <p class="book-detail__author">{{book.author}}</p>
+      {{#if book.genreList.length}}
+        <ul class="genre-chips genre-chips--inline" aria-label="Géneros">
+          {{#each book.genreList}}<li><a class="genre-chip" href="/catalogo?genero={{id}}">{{label}}</a></li>{{/each}}
+        </ul>
+      {{/if}}
       {{> rating avg=book.ratingAvg count=book.ratingCount size="lg"}}
       <div class="book-detail__status">{{#with book}}{{> bookActions}}{{/with}}</div>
+      {{#if (or book.publisher book.isbn)}}
+        <p class="book-detail__edition">Edición de la biblioteca: {{#if book.publisher}}{{book.publisher}}{{/if}}{{#if (and book.publisher book.isbn)}} · {{/if}}{{#if book.isbn}}ISBN {{book.isbn}}{{/if}}</p>
+      {{/if}}
     </div>
   </article>
+
+  <section class="section buy" aria-labelledby="buy-title">
+    <h2 class="section__title" id="buy-title">Comprar este libro</h2>
+    <p class="buy__note">¿Te gustó y lo quieres tener? Búscalo en estas librerías. El precio, el stock y la edición los define cada una.</p>
+    <ul class="buy__list">
+      {{#each stores}}
+        <li>
+          <a class="buy__link" href="{{url}}" target="_blank" rel="noopener noreferrer">
+            <span>{{name}}</span>
+            <small>{{#if byIsbn}}Esta edición, por ISBN{{else}}Buscar por título y autor{{/if}}</small>
+            <span class="sr-only"> (se abre en otra pestaña)</span>
+          </a>
+        </li>
+      {{/each}}
+    </ul>
+    {{#if openLibraryUrl}}
+      <p class="buy__credit">Portada y datos de la edición: <a class="link" href="{{openLibraryUrl}}" target="_blank" rel="noopener noreferrer">Open Library<span class="sr-only"> (se abre en otra pestaña)</span></a>.</p>
+    {{/if}}
+  </section>
 
   <section class="section reviews" aria-labelledby="reviews-title">
     <h2 class="section__title" id="reviews-title">Reseñas de lectores</h2>

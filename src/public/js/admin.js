@@ -11,10 +11,104 @@ const form = document.getElementById('book-form');
 const errorEl = form.querySelector('[data-form-error]');
 let editingId = null;
 
+/* ---------- Datos de la edición (Open Library) ---------- */
+const lookupStatus = form.querySelector('[data-lookup-status]');
+const lookupResults = form.querySelector('[data-lookup-results]');
+const olCover = form.querySelector('[data-ol-cover]');
+const olCoverImg = form.querySelector('[data-ol-cover-img]');
+const genreBoxes = [...form.querySelectorAll('input[type="checkbox"][name="genres"]')];
+const coverThumb = (id) => `https://covers.openlibrary.org/b/id/${id}-S.jpg?default=false`;
+
+const showOlCover = (coverId) => {
+  form.elements.coverId.value = coverId ?? '';
+  olCover.hidden = !coverId;
+  if (coverId) olCoverImg.src = coverThumb(coverId);
+};
+form.querySelector('[data-ol-cover-clear]').addEventListener('click', () => showOlCover(null));
+
+const setGenres = (genres = []) => genreBoxes.forEach((box) => { box.checked = genres.includes(box.value); });
+
+const fillEdition = (book = {}) => {
+  form.elements.isbn.value = book.isbn ?? '';
+  form.elements.publisher.value = book.publisher ?? '';
+  form.elements.openLibraryWork.value = book.openLibraryWork ?? '';
+  form.elements.openLibraryEdition.value = book.openLibraryEdition ?? '';
+  showOlCover(book.coverId);
+  setGenres(book.genres);
+};
+
+// Cada resultado se arma con textContent: nada de lo que llega de Open Library se interpreta como HTML.
+const renderCandidate = (candidate) => {
+  const item = document.createElement('li');
+  item.className = 'edition__result';
+  if (candidate.coverId) {
+    const img = document.createElement('img');
+    img.src = coverThumb(candidate.coverId);
+    img.alt = '';
+    img.width = 40;
+    img.height = 60;
+    img.loading = 'lazy';
+    item.append(img);
+  }
+  const info = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = candidate.title;
+  const meta = document.createElement('small');
+  meta.textContent = [
+    candidate.authors.join(', '),
+    candidate.publisher && `${candidate.publisher}${candidate.editionYear ? ` (${candidate.editionYear})` : ''}`,
+    candidate.isbn && `ISBN ${candidate.isbn}`,
+    candidate.spanish ? 'en español' : null,
+  ].filter(Boolean).join(' · ');
+  info.append(title, meta);
+  const use = document.createElement('button');
+  use.type = 'button';
+  use.className = 'btn btn--sm btn--primary';
+  use.textContent = 'Usar estos datos';
+  use.addEventListener('click', () => {
+    fillEdition(candidate);
+    if (!form.elements.publishedYear.value && candidate.firstYear) form.elements.publishedYear.value = candidate.firstYear;
+    lookupResults.replaceChildren();
+    lookupStatus.textContent = `Datos de "${candidate.title}" cargados: revísalos y toca Guardar.`;
+    form.elements.isbn.focus();
+  });
+  item.append(info, use);
+  return item;
+};
+
+form.querySelector('[data-lookup]').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const title = form.elements.title.value.trim();
+  if (!title) {
+    lookupStatus.textContent = 'Escribe el título para buscar.';
+    form.elements.title.focus();
+    return;
+  }
+  button.disabled = true;
+  lookupResults.replaceChildren();
+  lookupStatus.textContent = 'Buscando en Open Library…';
+  try {
+    const params = new URLSearchParams({ title, author: form.elements.author.value.trim() });
+    const { payload } = await api(`/api/books/lookup?${params}`);
+    lookupStatus.textContent = payload.length ? `${payload.length} ${payload.length === 1 ? 'resultado' : 'resultados'}. Elige la edición que tiene la biblioteca.` : 'No encontramos ese libro. Prueba con menos palabras o carga los datos a mano.';
+    lookupResults.replaceChildren(...payload.map(renderCandidate));
+  } catch (error) {
+    lookupStatus.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// Un JSON con los géneros como lista (Object.fromEntries se quedaría solo con el último).
+const toBody = (data) => ({ ...Object.fromEntries(data), genres: data.getAll('genres').filter(Boolean) });
+
 const openBookForm = (book) => {
   editingId = book?._id ?? null;
   form.reset();
   errorEl.textContent = '';
+  lookupStatus.textContent = '';
+  lookupResults.replaceChildren();
+  fillEdition(book ?? {});
   document.getElementById('book-dialog-title').textContent = editingId ? 'Editar libro' : 'Nuevo libro';
   if (book) {
     form.elements.title.value = book.title;
@@ -46,7 +140,7 @@ form.addEventListener('submit', async (event) => {
   let request;
   if (editingId) request = api(`/api/books/${editingId}`, { method: 'PUT', body: data });
   else if (hasCover) request = api('/api/books/withcover', { method: 'POST', body: data });
-  else request = api('/api/books', { method: 'POST', body: Object.fromEntries(data) });
+  else request = api('/api/books', { method: 'POST', body: toBody(data) });
 
   const submit = form.querySelector('[type="submit"]');
   submit.disabled = true;
