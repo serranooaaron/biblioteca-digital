@@ -153,6 +153,15 @@ export const buildFaq = () => [
         keywords: 'bloqueado intentos esperar login',
       },
       {
+        id: 'tema',
+        q: '¿Puedo leer la biblioteca en modo oscuro?',
+        a: [
+          'Sí: toca el botón de la luna (o del sol) arriba a la derecha. La primera vez se usa el tema de tu dispositivo, y después recordamos lo que elegiste en este navegador.',
+          'El tema claro usa un fondo color papel y texto marrón oscuro en lugar de blanco y negro, para que la pantalla canse menos la vista.',
+        ],
+        keywords: 'oscuro claro tema noche luz vista brillo pantalla accesibilidad',
+      },
+      {
         id: 'sesion',
         q: '¿Cuánto dura la sesión?',
         a: [`${SESSION_HOURS} horas. Después vuelves a ingresar con tu email y contraseña.`],
