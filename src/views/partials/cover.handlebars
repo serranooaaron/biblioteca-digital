@@ -1,5 +1,13 @@
-{{#if cover}}
-  <img class="cover" src="{{cover}}" alt="Tapa de {{title}}" loading="lazy" />
+{{!-- Tapa de un libro: la portada subida al panel o la de Open Library (coverSrc; large para la
+página del libro). Si la imagen no carga, app.js la reemplaza por la tapa generada que va al lado. --}}
+{{#if coverSrc}}
+  <div class="cover-frame">
+    <img class="cover" src="{{#if large}}{{coverLarge}}{{else}}{{coverSrc}}{{/if}}" alt="Tapa de {{title}}" loading="{{#if large}}eager{{else}}lazy{{/if}}" width="200" height="300" data-cover-img />
+    <div class="cover cover--generated" style="--hue: {{coverHue title}}" role="img" aria-label="Tapa de {{title}}" hidden data-cover-fallback>
+      <span class="cover__title">{{title}}</span>
+      <span class="cover__author">{{author}}</span>
+    </div>
+  </div>
 {{else}}
   <div class="cover cover--generated" style="--hue: {{coverHue title}}" role="img" aria-label="Tapa de {{title}}">
     <span class="cover__title">{{title}}</span>

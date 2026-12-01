@@ -108,6 +108,22 @@ document.querySelector('[data-logout]')?.addEventListener('click', async () => {
   window.location.href = '/';
 });
 
+// Portadas que no cargan (Open Library sin esa tapa, o una imagen subida que ya no está en el
+// servidor): se muestra la tapa generada con el título. Las que fallaron antes de que cargue
+// este script se detectan al revisar las imágenes ya terminadas.
+const useFallbackCover = (img) => {
+  const fallback = img.nextElementSibling;
+  if (!fallback?.matches('[data-cover-fallback]')) return;
+  fallback.hidden = false;
+  img.remove();
+};
+document.addEventListener('error', (event) => {
+  if (event.target instanceof HTMLImageElement && event.target.matches('[data-cover-img]')) useFallbackCover(event.target);
+}, true);
+document.querySelectorAll('[data-cover-img]').forEach((img) => {
+  if (img.complete && img.naturalWidth === 0) useFallbackCover(img);
+});
+
 const navToggle = document.querySelector('[data-nav-toggle]');
 navToggle?.addEventListener('click', () => {
   const nav = document.getElementById('main-nav');

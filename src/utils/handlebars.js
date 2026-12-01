@@ -7,6 +7,9 @@ const hueFrom = (text = '') => [...text].reduce((acc, char) => (acc * 31 + char.
 
 export default {
   eq: (a, b) => String(a) === String(b),
+  // El último argumento es el objeto de opciones de Handlebars: no cuenta.
+  or: (...args) => args.slice(0, -1).some(Boolean),
+  and: (...args) => args.slice(0, -1).every(Boolean),
   initials: (name = '') =>
     name
       .split(/\s+/)

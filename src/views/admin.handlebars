@@ -181,10 +181,42 @@
         <input id="b-year" name="publishedYear" type="number" min="1000" max="2100" required />
       </div>
     </div>
+    <fieldset class="edition">
+      <legend>Datos de la edición</legend>
+      <div class="edition__lookup">
+        <button class="btn btn--sm" type="button" data-lookup>Buscar en Open Library</button>
+        <small class="field__hint">Busca con el título y el autor de arriba y completa ISBN, editorial, portada y géneros.</small>
+      </div>
+      <p class="edition__status" data-lookup-status aria-live="polite"></p>
+      <ul class="edition__results" data-lookup-results></ul>
+      <div class="modal__row">
+        <div class="field">
+          <label for="b-isbn">ISBN (opcional)</label>
+          <input id="b-isbn" name="isbn" inputmode="numeric" maxlength="17" autocomplete="off" aria-describedby="b-isbn-hint" />
+          <small id="b-isbn-hint" class="field__hint">El de la edición que tiene la biblioteca: con él, Buscalibre lleva a ese libro.</small>
+        </div>
+        <div class="field">
+          <label for="b-publisher">Editorial (opcional)</label>
+          <input id="b-publisher" name="publisher" maxlength="120" />
+        </div>
+      </div>
+      <input type="hidden" name="coverId" />
+      <input type="hidden" name="openLibraryWork" />
+      <input type="hidden" name="openLibraryEdition" />
+      <div class="edition__cover" data-ol-cover hidden>
+        <img alt="" width="60" height="90" data-ol-cover-img />
+        <div><p>Portada de Open Library</p><button class="btn btn--sm btn--ghost" type="button" data-ol-cover-clear>Quitar</button></div>
+      </div>
+      <fieldset class="edition__genres">
+        <legend>Géneros (hasta {{maxGenres}})</legend>
+        <input type="hidden" name="genres" value="" />
+        {{#each genres}}<label class="check"><input type="checkbox" name="genres" value="{{id}}" /> {{label}}</label>{{/each}}
+      </fieldset>
+    </fieldset>
     <div class="field">
-      <label for="b-cover">Portada (opcional)</label>
+      <label for="b-cover">Portada propia (opcional)</label>
       <input id="b-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="b-cover-hint" />
-      <small id="b-cover-hint" class="field__hint">JPG, PNG o WEBP de hasta 2 MB. Si no subes una, se genera una tapa con el título.</small>
+      <small id="b-cover-hint" class="field__hint">JPG, PNG o WEBP de hasta 2 MB. Tiene prioridad sobre la de Open Library; sin ninguna, se genera una tapa con el título.</small>
     </div>
     <p class="form-error" data-form-error role="alert"></p>
     <footer class="modal__foot">

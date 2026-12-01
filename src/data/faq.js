@@ -174,6 +174,21 @@ export const buildFaq = () => [
         keywords: 'sugerencia sugerir pedir nuevo libro falta catalogo contacto',
       },
       {
+        id: 'comprar-libro',
+        q: '¿Dónde puedo comprar un libro del catálogo?',
+        a: [
+          'En la página de cada libro, en "Comprar este libro", hay links a Buscalibre, Yenny - El Ateneo, Cúspide y Mercado Libre. Si conocemos el ISBN de la edición, Buscalibre lleva directo a ese libro; las demás buscan por título y autor.',
+          'La biblioteca no vende libros ni cobra por esos links: el precio, el stock y la edición los define cada librería.',
+        ],
+        keywords: 'comprar compra libreria precio buscalibre yenny ateneo cuspide mercado libre',
+      },
+      {
+        id: 'portadas',
+        q: '¿De dónde salen las portadas y los géneros?',
+        a: ['De Open Library, la biblioteca abierta de Internet Archive: ahí están la portada y los datos de cada edición. Si un libro no tiene portada, mostramos una tapa con su título.'],
+        keywords: 'portada tapa imagen genero open library datos',
+      },
+      {
         id: 'consulta-prestamo',
         q: '¿A quién le consulto por un préstamo o una reserva?',
         a: [
