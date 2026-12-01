@@ -5,6 +5,51 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Tema claro cálido y tema oscuro (01/12/2026)
+
+### Qué se agregó
+
+| Pieza | Archivo | Para qué |
+|---|---|---|
+| Tokens del claro cálido, del oscuro y derivados con `color-mix` | `src/public/css/styles.css` (`:root`, `@media (prefers-color-scheme: dark)`, `:root[data-theme="dark"]`) | Todos los colores de la app salen de variables |
+| `theme.js` | `src/public/js/theme.js`, cargado en el `<head>` | Aplica el tema guardado antes del primer pintado |
+| Botón de tema | `src/views/layouts/main.handlebars`, `src/public/js/app.js` | Alterna claro y oscuro, recuerda la elección y actualiza la barra del navegador |
+| `color-scheme` y dos `theme-color` | `main.handlebars` | Los controles nativos (casillas, selects, barras de desplazamiento) siguen el tema |
+| Pregunta frecuente | `src/data/faq.js` | "¿Puedo leer la biblioteca en modo oscuro?" |
+
+### Cómo funciona
+
+1. **Sin elección guardada**, la hoja de estilos sigue al sistema. `:root` tiene el claro y `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` el oscuro.
+2. **El botón** pone `data-theme="dark"` o `"light"` en `<html>` y lo guarda en `localStorage` (`biblioteca-tema`). `:root[data-theme="dark"]` repite el oscuro para quien lo elige aunque su sistema esté en claro, y `:not([data-theme="light"])` respeta a quien elige claro con el sistema en oscuro.
+3. **Al cargar cualquier página**, `theme.js` lee la elección y la aplica. Es un script normal, sin `module` ni `defer`, y va antes de la hoja de estilos: el navegador lo ejecuta antes de pintar, así no se ve un destello del otro tema.
+4. **Variables derivadas:** las suaves (`--accent-soft`, `--ok-soft`, `--gold-soft`, `--danger-soft`) y la sombra se calculan con `color-mix` sobre el color del tema activo, así un solo valor por tema alcanza.
+5. **El ícono** muestra la luna en claro y el sol en oscuro, que es lo que se activa al tocarlo. La etiqueta del botón ("Cambiar a tema oscuro" o "claro") cambia con el tema y con la preferencia del sistema.
+
+### Por qué
+
+- **Un claro que no deslumbre:**
+  - el fondo color papel emite un 78% de la luz de un blanco; el anterior emitía el 88%;
+  - no hay blanco puro en ningún lado;
+  - el texto es marrón muy oscuro (11,8 a 1 sobre el fondo) en lugar de negro.
+  Un contraste extremo cansa a quienes tienen astigmatismo o sensibilidad a la luz. Este sigue por encima del nivel más exigente (7 a 1).
+- **El oscuro también es cálido:** marrón casi negro en lugar de azul grafito, y texto crema en lugar de blanco, con los mismos criterios.
+- **Colores sobre colores:** el blanco sobre rojo del aviso de vencido no funcionaba con el rojo claro que hace falta en oscuro. Cada relleno tiene su color de texto (`--on-accent`, `--on-danger`), y los avisos flotantes usan el par inverso (`--inverse-bg`, `--inverse-text`).
+- **Un archivo y no un script dentro de la página:** la política de seguridad (`script-src 'self'`) no permite scripts escritos en el HTML.
+- **Si `localStorage` no está disponible** (navegación privada estricta), el tema sigue al sistema y el botón funciona igual durante la visita.
+- **En celulares de menos de 360 px** se oculta el nombre de la marca y queda el ícono: el botón de tema, la cuenta y el menú no entran junto al nombre. El link conserva su nombre accesible.
+- **Medido, no estimado:** las 24 combinaciones de cada tema (texto, links, botones, badges, avisos, bordes de campos, foco y estrellas) pasan 4,5 a 1 para texto y 3 a 1 para bordes, foco e íconos. Lo comprueba un test.
+
+### Tests
+
+`test/theme.test.js` (6 tests):
+- las 24 combinaciones de cada tema pasan el contraste mínimo;
+- el claro no usa blanco ni negro puros y emite menos luz que un blanco;
+- el oscuro por preferencia del sistema y el del botón tienen los mismos valores, y las mismas variables que el claro;
+- no hay colores escritos a mano fuera de las variables, salvo las tapas generadas;
+- todas las páginas cargan `theme.js` antes de la hoja de estilos y tienen el botón.
+
+---
+
 ## Versiones fijadas de glob y minimatch (01/12/2026)
 
 ### Qué cambió
