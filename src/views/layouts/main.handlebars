@@ -9,7 +9,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#f6f1e9" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ede4d3" media="(prefers-color-scheme: light)" data-theme-color="light" />
+    <meta name="theme-color" content="#1a1613" media="(prefers-color-scheme: dark)" data-theme-color="dark" />
+    <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/styles.css" />
   </head>
   <body>
@@ -30,6 +33,10 @@
         </nav>
 
         <div class="header-actions">
+          <button class="btn btn--icon theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a tema oscuro" title="Cambiar a tema oscuro">
+            <span class="theme-toggle__icon theme-toggle__icon--dark" aria-hidden="true">☾</span>
+            <span class="theme-toggle__icon theme-toggle__icon--light" aria-hidden="true">☀</span>
+          </button>
           {{#if user}}
             <details class="user-menu">
               <summary class="avatar-chip" aria-label="Menú de la cuenta">{{initials user.name}}</summary>
