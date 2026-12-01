@@ -20,6 +20,7 @@ import { attachUser } from './middlewares/auth.js';
 import securityHeaders from './middlewares/securityHeaders.js';
 import { getJwtSecret } from './utils/auth.js';
 import { dbOptions } from './utils/db.js';
+import { sendDueReminders } from './utils/loanReminders.js';
 import __dirname from './utils/index.js';
 
 dotenv.config({ quiet: true });
@@ -108,8 +109,16 @@ app.use((err, req, res, next) => {
 
 if (!isTest) {
   getJwtSecret(); // Falla al arrancar si falta JWT_SECRET, en lugar de fallar en el primer login.
-  mongoose.connect(process.env.MONGO_URL || 'mongodb://localhost:27017', dbOptions());
+  const connected = mongoose.connect(process.env.MONGO_URL || 'mongodb://localhost:27017', dbOptions());
   const server = app.listen(PORT, () => console.log(`Listening on ${PORT}`));
+
+  // Recordatorios de devolución: apenas se conecta la base y después cada hora.
+  // unref: el temporizador no impide apagar el proceso.
+  const remind = () => sendDueReminders().catch((error) => console.error(`Recordatorios de préstamos: ${error.message}`));
+  connected.then(() => {
+    remind();
+    setInterval(remind, 60 * 60 * 1000).unref();
+  });
 
   // Apagado ordenado: en un contenedor, Node ignora estas señales si nadie las atiende
   // y la plataforma termina matando el proceso a la fuerza.

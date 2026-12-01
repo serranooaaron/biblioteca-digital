@@ -5,6 +5,65 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Avisos por email: reserva lista y préstamo por vencer (01/12/2026)
+
+### Qué se agregó
+
+| Pieza | Archivo | Para qué |
+|---|---|---|
+| `sendHoldReadyEmail`, `sendDueReminderEmail` | `src/utils/libraryEmails.js` | Los dos emails, con el texto de la base escapado |
+| Aviso al apartar un libro | `assignHold` en `src/utils/reservations.js` | Sale cada vez que un libro queda apartado para el primero de la lista |
+| `releaseExpiredHolds` condicional | mismo archivo | Un apartado vencido se libera una sola vez aunque dos pedidos lo procesen juntos |
+| `sendDueReminders`, `REMINDER_DAYS = 2` | `src/utils/loanReminders.js` | Un recordatorio por préstamo cuando faltan 2 días o menos, o si ya venció sin aviso |
+| Campo `reminderSentAt` e índice `{ returned, reminderSentAt, dueDate }` | `src/dao/models/Loan.js` | Marca del recordatorio enviado y la consulta de la tarea |
+| Tarea periódica | `src/app.js` | Corre apenas se conecta la base y después cada hora |
+| Ayuda | `src/data/faq.js` | "¿Por cuánto tiempo me llevo un libro?" y "¿Qué pasa cuando me toca un libro reservado?" cuentan los avisos |
+
+### Cómo funciona
+
+1. **Reserva lista.**
+   - `assignHold` aparta el libro para el primero de la lista: al devolverlo, cuando quien tenía el apartado sale de la lista, cuando vence un apartado o cuando se borra una cuenta.
+   - Si quedó apartado para alguien, le envía el email con el título, el autor, la fecha límite y el link al libro.
+   - El envío no se espera: la respuesta al lector o al administrador no se demora.
+2. **Apartados vencidos.**
+   - `releaseExpiredHolds` corre en cada página.
+   - Para cada apartado vencido hace un `updateOne` condicionado a que el libro siga apartado para la misma persona y con la misma fecha. Solo si ese cambio ocurrió, borra la reserva de esa persona y aparta para la siguiente.
+3. **Recordatorio de devolución.**
+   - `sendDueReminders` busca hasta 100 préstamos activos sin `reminderSentAt` que vencen hasta el final del día dentro de 2 días. Los préstamos viejos sin `dueDate` se calculan desde la fecha en que se pidieron.
+   - Para cada uno se marca primero con un `updateOne` condicional y después se envía.
+   - Si el préstamo ya venció, el email dice que venció y pide devolverlo.
+   - Si el envío falla, la marca se quita y la próxima corrida lo vuelve a intentar.
+4. **Cuándo corre:** apenas se conecta la base y cada hora, con un temporizador `unref`.
+
+### Por qué
+
+- **Avisar al apartar y no al devolver:** el apartado puede llegar por cuatro caminos, y todos pasan por `assignHold`. Atar el email ahí cubre los cuatro con una sola línea.
+- **Liberar los apartados vencidos de forma condicional:** como corre en cada página, dos pedidos al mismo tiempo podían liberar el mismo apartado. Antes eso no se notaba; con emails, la siguiente persona habría recibido el aviso dos veces.
+- **Marcar antes de enviar:** si dos corridas se cruzan, solo una gana la marca. Quitarla cuando el envío falla evita que un error de Brevo deje a alguien sin aviso para siempre.
+- **Avisar aunque ya haya vencido:** en el plan gratuito de Render el servicio se duerme sin visitas y la tarea no corre. Al despertar, quien no recibió el aviso a tiempo recibe el de "venció", no uno de "vence pronto" que ya no es cierto.
+- **Esperar la conexión:** la app conecta la base sin `await`. En la base en memoria, que se desconecta después de cargar los datos de ejemplo, la primera consulta fallaba si no esperaba la conexión nueva.
+- **Límite conocido:** la hora de vencimiento sigue el reloj del servidor. En Render es UTC, igual que el cálculo de vencimiento que ya existía.
+
+### Tests
+
+`test/notices.test.js` (12 tests):
+- **Reserva lista:**
+  - al devolver le avisa al primero de la lista, con el plazo y el link;
+  - sin lista no avisa;
+  - un apartado vencido pasa al siguiente y avisa una vez, aunque dos pedidos lo procesen juntos;
+  - si quien tenía el apartado sale de la lista, avisa al siguiente;
+  - si el email falla, el apartado queda igual;
+  - el título va escapado.
+- **Préstamo por vencer:**
+  - avisa una vez a los que vencen en 2 días o menos, y no a los que vencen después ni a los devueltos;
+  - "venció" si ya venció;
+  - incluye los préstamos viejos sin `dueDate`;
+  - dos corridas simultáneas envían uno;
+  - si el envío falla, se reintenta.
+- **Ayuda:** cuenta los dos avisos.
+
+---
+
 ## Confirmar el email al registrarse (30/11/2026)
 
 ### Qué se agregó
