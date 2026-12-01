@@ -10,6 +10,7 @@ import { SESSION_HOURS } from '../utils/auth.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { CONTACT_TOPICS } from '../utils/contact.js';
 import { VERIFY_HOURS } from '../utils/emailVerification.js';
+import { REMINDER_DAYS } from '../utils/loanReminders.js';
 
 const days = (count) => `${count} ${count === 1 ? 'día' : 'días'}`;
 const books = (count) => `${count} ${count === 1 ? 'libro' : 'libros'}`;
@@ -41,6 +42,7 @@ export const buildFaq = () => [
         q: '¿Por cuánto tiempo me llevo un libro?',
         a: [
           `${days(LOAN_DAYS)}: el préstamo vence al terminar el día ${LOAN_DAYS}, sin importar la hora en que lo pediste. La fecha de devolución figura en "Mis préstamos".`,
+          `Te enviamos un recordatorio por email cuando faltan ${days(REMINDER_DAYS)} o menos para el vencimiento.`,
         ],
         keywords: 'plazo vencimiento fecha devolucion dias',
       },
@@ -76,7 +78,7 @@ export const buildFaq = () => [
         id: 'reserva-lista',
         q: '¿Qué pasa cuando me toca un libro reservado?',
         a: [
-          `Cuando el libro se devuelve, queda guardado para la primera persona de la lista durante ${days(HOLD_DAYS)}. Verás un aviso "Tu reserva está lista"; si no lo pides en ese plazo, pasa a la siguiente persona.`,
+          `Cuando el libro se devuelve, queda guardado para la primera persona de la lista durante ${days(HOLD_DAYS)}. Te avisamos por email y verás el aviso "Tu reserva está lista"; si no lo pides en ese plazo, pasa a la siguiente persona.`,
         ],
         keywords: 'reserva lista disponible retirar plazo',
       },

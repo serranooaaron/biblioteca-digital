@@ -122,7 +122,7 @@ describe('Recuperar contraseña', function () {
     await ask(user.email);
     await waitForEmails(1);
     const token = tokenFrom(sent[0]);
-    const weak = await requester.post('/api/sessions/reset').send({ token, newPassword: 'corta' });
+    const weak = await requester.post('/api/sessions/reset').send({ token, newPassword: randomPassword().slice(0, 5) });
     expect(weak.status).to.equal(400);
     await requester.post('/api/sessions/reset').send({ token, newPassword: randomPassword() }).expect(200);
   });

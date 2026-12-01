@@ -115,7 +115,7 @@ describe('Mi perfil', function () {
 
     it('aplica la misma regla que el registro y no acepta repetir la actual', async function () {
       const { user, cookie, password } = await loginAs(requester, 'user');
-      const weak = await requester.put('/api/sessions/password').set('Cookie', cookie).send({ currentPassword: password, newPassword: 'corta' });
+      const weak = await requester.put('/api/sessions/password').set('Cookie', cookie).send({ currentPassword: password, newPassword: randomPassword().slice(0, 5) });
       const same = await requester.put('/api/sessions/password').set('Cookie', cookie).send({ currentPassword: password, newPassword: password });
       const withEmail = await requester.put('/api/sessions/password').set('Cookie', cookie).send({ currentPassword: password, newPassword: randomPassword().slice(0, 4) + user.email.split('@')[0] });
       const operators = await requester.put('/api/sessions/password').set('Cookie', cookie).send({ currentPassword: { $ne: null }, newPassword: randomPassword() });
