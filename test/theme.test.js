@@ -79,6 +79,14 @@ describe('Temas claro y oscuro', function () {
     expect(Object.keys(dark)).to.have.members(Object.keys(light));
   });
 
+  it('cambiar el tema no muestra avisos y los avisos no se apilan fuera de la pantalla', function () {
+    const appJs = readFileSync(new URL('../src/public/js/app.js', import.meta.url), 'utf8');
+    const themeHandler = appJs.slice(appJs.indexOf("themeToggle?.addEventListener('click'"), appJs.indexOf('systemDark.addEventListener'));
+    expect(themeHandler).to.not.include('toast(');
+    expect(appJs).to.include('const MAX_TOASTS = 3;');
+    expect(appJs).to.include('while (container.children.length > MAX_TOASTS)');
+  });
+
   it('fuera de las variables no hay colores escritos a mano (salvo las tapas generadas)', function () {
     const withoutTokens = css
       .replace(/:root \{[\s\S]*?\n\}/, '')

@@ -1,13 +1,20 @@
 // Utilidades compartidas por todas las páginas: avisos, llamadas a la API,
 // menú móvil y cierre de sesión.
 
+// Avisos a la vista como mucho: el más viejo deja lugar al nuevo, así nunca se apilan fuera de la pantalla.
+const MAX_TOASTS = 3;
+
 export const toast = (message, { type = 'ok' } = {}) => {
   const container = document.getElementById('toasts');
   if (!container) return;
+  // El mismo aviso no se repite: si ya está a la vista, se reemplaza y vuelve a contar su tiempo.
+  [...container.children].find((item) => item.dataset.message === message)?.remove();
   const el = document.createElement('div');
+  el.dataset.message = message;
   el.className = `toast${type === 'error' ? ' toast--error' : ''}`;
   el.textContent = message;
   container.append(el);
+  while (container.children.length > MAX_TOASTS) container.firstElementChild.remove();
   // Los errores quedan más tiempo: hay que alcanzar a leerlos.
   setTimeout(() => el.remove(), type === 'error' ? 7000 : 4000);
 };
@@ -144,8 +151,8 @@ themeToggle?.addEventListener('click', () => {
   document.querySelectorAll('[data-theme-color]').forEach((meta) => {
     meta.media = meta.dataset.themeColor === next ? 'all' : 'not all';
   });
+  // Sin aviso: el cambio se ve en toda la página y el botón cambia de ícono y de etiqueta.
   paintThemeToggle();
-  toast(next === 'dark' ? 'Tema oscuro activado' : 'Tema claro activado');
 });
 systemDark.addEventListener('change', paintThemeToggle);
 // Con un tema guardado, la barra del navegador también lo sigue desde el primer momento.

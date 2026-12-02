@@ -5,6 +5,25 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Avisos sin apilarse y sin aviso de tema (02/12/2026)
+
+### Qué cambió
+
+- `toast` en `src/public/js/app.js` muestra como mucho tres avisos (`MAX_TOASTS`): el más viejo deja lugar al nuevo. Un aviso igual a uno que ya está a la vista lo reemplaza y vuelve a contar su tiempo, en lugar de sumarse.
+- Cambiar el tema ya no muestra "Tema oscuro activado" ni "Tema claro activado".
+
+### Por qué
+
+- Cada toque al botón de tema sumaba un aviso de cuatro segundos. Varios toques seguidos apilaban la columna de avisos hasta salirse de la pantalla, sobre todo en celular.
+- El aviso no informaba nada nuevo: el cambio se ve en toda la página y el botón cambia de ícono y de etiqueta (que es lo que anuncia un lector de pantalla).
+- El límite protege también al resto de los avisos (por ejemplo, reservar o pedir varios libros seguidos), no solo al del tema.
+
+### Tests
+
+`test/theme.test.js`: el manejador del botón de tema no muestra avisos y `toast` tiene el límite de tres. Además se probó en el navegador: cinco cambios de tema no dejan avisos y de nueve avisos quedan los tres más nuevos.
+
+---
+
 ## Tema claro cálido y tema oscuro (01/12/2026)
 
 ### Qué se agregó
