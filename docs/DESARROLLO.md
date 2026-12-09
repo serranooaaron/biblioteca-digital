@@ -5,6 +5,29 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Catálogo con 32 libros (09/12/2026)
+
+### Qué cambió
+
+`src/data/books.js` suma 18 libros a los 14 del catálogo inicial, con ISBN, editorial, portada, obra y edición de Open Library y géneros. Cubren los géneros que tenían pocos títulos: policial, fantasía, poesía, infantil y más literatura latinoamericana.
+
+### Cómo se armó
+
+1. Los datos salen del mismo servicio que usa el panel (`openLibrary.search`), que prefiere la edición en español.
+2. Cada portada se revisó a ojo. Cuando la edición elegida tenía una tapa que no servía (una encuadernación de biblioteca, una portadilla escaneada, un libro distinto), se eligió otra edición en español de la misma obra.
+3. Se descartaron los libros que solo tenían tapa en inglés, para no mostrar un título en español sobre una tapa en otro idioma.
+4. Si el ISBN de Open Library no pasa el dígito verificador (`normalizeIsbn`), el libro queda sin ISBN y sus links de compra buscan por título y autor.
+
+### Cómo llega a producción
+
+`npm run seed` crea los libros que faltan y completa los que ya existían sin datos de la edición, sin tocar disponibilidad, préstamos ni reseñas. Los 14 libros de producción coinciden en título y autor con el catálogo inicial, así que se completan y no se duplican.
+
+### Tests
+
+`test/bookData.test.js`: cada libro del catálogo inicial tiene ISBN válido (si lo tiene), entre 1 y 5 géneros de la lista, portada y claves de Open Library con el formato correcto, no se repite, y cada género tiene al menos un libro. El test del seed compara contra el largo del catálogo en lugar de un número fijo.
+
+---
+
 ## Avisos sin apilarse y sin aviso de tema (02/12/2026)
 
 ### Qué cambió
