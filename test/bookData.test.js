@@ -6,8 +6,9 @@ import app from '../src/app.js';
 import { booksService } from '../src/services/index.js';
 import bookModel from '../src/dao/models/Book.js';
 import { seedBooks } from '../src/data/seeders.js';
+import seedCatalog from '../src/data/books.js';
 import { buildFaq } from '../src/data/faq.js';
-import { normalizeIsbn, readBookExtras, storeLinks, suggestGenres } from '../src/utils/bookCatalog.js';
+import { GENRE_IDS, MAX_GENRES, normalizeIsbn, readBookExtras, storeLinks, suggestGenres } from '../src/utils/bookCatalog.js';
 import { LookupError, openLibrary, toCandidate } from '../src/services/openLibrary.js';
 import { loginLimiter } from '../src/utils/loginLimiter.js';
 import { loginAs } from './helpers/auth.js';
@@ -266,7 +267,24 @@ describe('Datos de los libros', function () {
       const dune = await bookModel.findOne({ title: 'Dune' }).lean();
       expect(rayuela).to.include({ isbn: '9789681902001', publisher: 'Alfaguara', coverId: 15103307 });
       expect(dune.publisher).to.equal('Mi edición');
-      expect(await bookModel.countDocuments()).to.equal(14);
+      expect(await bookModel.countDocuments()).to.equal(seedCatalog.length);
+    });
+
+    it('cada libro del catálogo inicial tiene datos válidos y no se repite', function () {
+      const keys = new Set();
+      for (const book of seedCatalog) {
+        const key = `${book.title} | ${book.author}`;
+        expect(keys.has(key), key).to.equal(false);
+        keys.add(key);
+        if (book.isbn) expect(normalizeIsbn(book.isbn), key).to.equal(book.isbn);
+        expect(book.genres.length, key).to.be.within(1, MAX_GENRES);
+        for (const genre of book.genres) expect(GENRE_IDS, key).to.include(genre);
+        expect(book.coverId, key).to.be.a('number');
+        expect(book.openLibraryWork, key).to.match(/^\/works\/OL\d+W$/);
+        expect(book.openLibraryEdition, key).to.match(/^\/books\/OL\d+M$/);
+      }
+      // Cada género de la lista tiene al menos un libro para que el filtro no quede vacío.
+      for (const genre of GENRE_IDS) expect(seedCatalog.some((book) => book.genres.includes(genre)), genre).to.equal(true);
     });
 
     it('la ayuda explica dónde comprar y de dónde salen las portadas', function () {
