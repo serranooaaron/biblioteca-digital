@@ -37,7 +37,7 @@ const setStatus = async (req, res) => {
   const updated = await contactMessageModel.findByIdAndUpdate(
     id,
     { status, answeredAt: status === 'respondido' ? new Date() : null },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
   if (!updated) return res.status(404).send({ status: 'error', error: 'Mensaje no encontrado' });
   res.send({ status: 'success', payload: { id: updated._id, status: updated.status, answeredAt: updated.answeredAt } });
