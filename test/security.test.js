@@ -29,6 +29,14 @@ describe('Protección de consultas y contraseñas', function () {
     expect(result).to.equal('CastError');
   });
 
+  it('los operadores internos de MongoDB en la raíz de un filtro se rechazan (GHSA-25v4-hrwm-qj9f)', async function () {
+    await loginAs(requester, 'user');
+    const result = await usersService.getBy({ $_internalSchemaXor: [{}] }).then(() => 'devolvió algo', (error) => error.message);
+    expect(result).to.include('not allowed with sanitizeFilter');
+    const where = await usersService.getBy({ $where: 'true' }).then(() => 'devolvió algo', (error) => error.message);
+    expect(where).to.include('not allowed with sanitizeFilter');
+  });
+
   it('el login no se puede saltar con operadores en email y contraseña', async function () {
     await loginAs(requester, 'user');
     const response = await requester.post('/api/sessions/login').send({ email: { $ne: null }, password: { $ne: null } });
