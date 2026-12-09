@@ -22,7 +22,7 @@ export default class Users {
     // Contraseña nueva y versión de sesión +1 en una sola operación: no puede quedar
     // la contraseña cambiada con las sesiones viejas todavía válidas.
     changePassword = (id, passwordHash) =>{
-        return userModel.findByIdAndUpdate(id, { $set: { password: passwordHash }, $inc: { sessionVersion: 1 } }, { new: true })
+        return userModel.findByIdAndUpdate(id, { $set: { password: passwordHash }, $inc: { sessionVersion: 1 } }, { returnDocument: 'after' })
     }
 
     delete = (id) =>{

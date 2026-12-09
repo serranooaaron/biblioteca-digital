@@ -5,7 +5,7 @@ export default class Reviews {
   get = (params) => reviewModel.find(params);
   getBy = (params) => reviewModel.findOne(params);
   save = (doc) => reviewModel.create(doc);
-  update = (id, doc) => reviewModel.findByIdAndUpdate(id, { $set: doc }, { new: true, runValidators: true });
+  update = (id, doc) => reviewModel.findByIdAndUpdate(id, { $set: doc }, { returnDocument: 'after', runValidators: true });
   delete = (id) => reviewModel.findByIdAndDelete(id);
   deleteMany = (params) => reviewModel.deleteMany(params);
 
@@ -14,7 +14,7 @@ export default class Reviews {
     reviewModel.findOneAndUpdate(
       { book, user },
       { $set: doc },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
   count = (params) => reviewModel.countDocuments(params);

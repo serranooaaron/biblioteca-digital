@@ -60,5 +60,5 @@ export const confirmEmail = async (token) => {
 // También la usa "olvidé mi contraseña": abrir el link de ese email prueba lo mismo.
 export const markEmailVerified = async (userId) => {
   await emailVerificationModel.deleteMany({ user: userId });
-  return userModel.findByIdAndUpdate(userId, { $set: { emailVerified: true } }, { new: true }).lean();
+  return userModel.findByIdAndUpdate(userId, { $set: { emailVerified: true } }, { returnDocument: 'after' }).lean();
 };
