@@ -5,6 +5,26 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Actualización a Mongoose 9.12.3 (09/12/2026)
+
+### Qué cambió
+
+- `mongoose` pasó de `^6.13.12` a `9.12.3` fijada en `package.json`, junto con el driver `mongodb` (`7.8.0`) y `sift` (`17.1.4`).
+- Se fijó `@mongodb-js/saslprep` en `1.6.1` dentro de `overrides` en `package.json`.
+- Se reemplazó `{ new: true }` por `{ returnDocument: 'after' }` en las actualizaciones que devuelven el documento modificado: `src/controllers/contact.controller.js`, `src/dao/Books.dao.js`, `src/dao/Loan.dao.js`, `src/dao/Reservations.dao.js`, `src/dao/Reviews.dao.js`, `src/dao/Users.dao.js` y `src/utils/emailVerification.js`.
+
+### Por qué
+
+- El driver anterior de MongoDB tenía una vulnerabilidad crítica, y las versiones previas de Mongoose 9 (hasta 9.12.1) presentaban dos avisos de severidad alta sobre filtros y proyecciones sanitizadas ([GHSA-25v4-hrwm-qj9f](https://github.com/advisories/GHSA-25v4-hrwm-qj9f) y [GHSA-xfcm-rmv3-crmq](https://github.com/advisories/GHSA-xfcm-rmv3-crmq)).
+- Se fijó `9.12.3` para alinear la biblioteca con `tienda-gamer` en una versión ya probada y dejar la auditoría de producción sin fallas críticas ni altas. El override de `@mongodb-js/saslprep` en `1.6.1` evita tomar la versión `1.6.5` publicada dos días antes (regla de evitar paquetes recién publicados).
+- El código ya usaba `mongoose.set('strictQuery', true)`, `mongoose.set('sanitizeFilter', true)`, `mongoose.trusted()` para operadores legítimos del servidor y `new mongoose.Types.ObjectId(...)`, por lo que el único cambio de API necesario en el salto de tres versiones mayores fue pasar de `new: true` a `returnDocument: 'after'`.
+
+### Tests
+
+- Suite completa sobre `mongodb-memory-server` (MongoDB `8.2.6`): 185 tests en verde, incluido el chequeo en `test/security.test.js` de que operadores en la raíz del filtro (`$_internalSchemaXor` y `$where`) son rechazados por `sanitizeFilter`.
+
+---
+
 ## Avisos sin apilarse y sin aviso de tema (02/12/2026)
 
 ### Qué cambió
