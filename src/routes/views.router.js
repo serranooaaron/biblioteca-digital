@@ -7,7 +7,7 @@ import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import UserDTO from '../dto/User.dto.js';
 import BookDTO from '../dto/Book.dto.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { escapeRegex } from '../utils/index.js';
+import { accentInsensitiveRegex } from '../utils/index.js';
 import { LOAN_DAYS, MAX_ACTIVE_LOANS, loanStatus } from '../utils/loans.js';
 import { buildFaq } from '../data/faq.js';
 import { CONTACT_KEEP_DAYS, CONTACT_LIMITS, CONTACT_TOPICS } from '../utils/contact.js';
@@ -85,7 +85,7 @@ router.get('/catalogo', asyncHandler(async (req, res) => {
   const filter = {};
   if (q) {
     // Operador puesto a propósito por el servidor: se marca como confiable para sanitizeFilter.
-    const pattern = mongoose.trusted({ $regex: escapeRegex(q), $options: 'i' });
+    const pattern = mongoose.trusted({ $regex: accentInsensitiveRegex(q), $options: 'i' });
     filter.$or = [{ title: pattern }, { author: pattern }];
   }
   if (status) filter.available = status === 'available';

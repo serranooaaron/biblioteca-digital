@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import BookDTO from '../dto/Book.dto.js';
 import { booksService, reservationsService, reviewsService } from '../services/index.js';
-import { escapeRegex } from '../utils/index.js';
+import { accentInsensitiveRegex } from '../utils/index.js';
 import { GENRE_IDS, readBookExtras } from '../utils/bookCatalog.js';
 import { LookupError, openLibrary } from '../services/openLibrary.js';
 
@@ -14,7 +14,7 @@ const getAllBooks = async (req, res) => {
   const q = req.query.q ? String(req.query.q).trim().slice(0, 80) : '';
   if (q) {
     // Operador puesto a propósito por el servidor: se marca como confiable para sanitizeFilter.
-    const pattern = mongoose.trusted({ $regex: escapeRegex(q), $options: 'i' });
+    const pattern = mongoose.trusted({ $regex: accentInsensitiveRegex(q), $options: 'i' });
     filter.$or = [{ title: pattern }, { author: pattern }];
   }
   if (req.query.available === 'true' || req.query.available === 'false') {

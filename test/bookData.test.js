@@ -230,6 +230,15 @@ describe('Datos de los libros', function () {
       expect(api.body.payload.map((book) => book.title)).to.deep.equal(['Ficciones']);
     });
 
+    it('el catálogo busca sin distinguir acentos y conserva lo que escribió el lector', async function () {
+      await create({ title: 'Rayuela', author: 'Julio Cortázar' });
+      await create({ title: 'Ficciones', author: 'Jorge Luis Borges' });
+
+      const page = await requester.get('/catalogo?q=cortazar').expect(200);
+      expect(page.text).to.include('Rayuela').and.not.include('Ficciones');
+      expect(page.text).to.include('value="cortazar"');
+    });
+
     it('la página del libro muestra la edición, los géneros, la portada grande y los links a librerías', async function () {
       const book = await create({
         title: 'Rayuela', author: 'Julio Cortázar', isbn: '9789681902001', publisher: '<b>Alfaguara</b>',

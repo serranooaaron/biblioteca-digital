@@ -5,6 +5,36 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Búsqueda sin distinguir acentos (10/12/2026)
+
+### Qué cambió
+
+- `src/utils/index.js` suma `accentInsensitiveRegex(texto)`, que arma el patrón de búsqueda a partir de lo que escribe el lector.
+- La búsqueda del catálogo (`GET /catalogo?q=` en `src/routes/views.router.js`) y la de la API (`GET /api/books?q=` en `src/controllers/books.controller.js`) usan ese patrón en lugar de `escapeRegex` solo.
+
+### Cómo funciona
+
+1. Al texto buscado se le quitan las tildes y diéresis (`normalize('NFD')` y se borran las marcas `\p{M}`) y se pasa a minúscula: "García" queda "garcia".
+2. Se escapa con `escapeRegex`, así un paréntesis o un `+` siguen siendo texto y no parte del patrón.
+3. Cada `a`, `e`, `i`, `o`, `u`, `n` y `c` pasa a una clase con sus variantes en minúscula y mayúscula: `a` → `[aáàâäãAÁÀÂÄÃ]`, `n` → `[nñNÑ]`.
+4. El patrón se usa como antes, con `$options: 'i'` y marcado con `mongoose.trusted()` porque el operador lo pone el servidor.
+
+Así "garcia", "García" y "GARCÍA" encuentran "García Márquez", y "Sábato" encuentra un autor cargado como "Sabato". "anos" encuentra "años": la eñe también cuenta como n.
+
+### Por qué así
+
+- **Sin migración:** la otra opción era guardar en cada libro un campo normalizado para buscar, lo que obliga a completarlo en los libros de Atlas y mantenerlo en cada alta y edición. Con el patrón, los datos quedan como están.
+- **Collation no sirve:** la intercalación de MongoDB con `strength: 1` ignora acentos en igualdades y orden, pero no se aplica a `$regex`, y la búsqueda es por parte del título o del autor.
+- **Sin riesgo de ReDoS:** el patrón solo agrega clases de caracteres, sin cuantificadores ni grupos, y el texto sigue limitado a 80 caracteres.
+- **Rendimiento:** una búsqueda por regex que no empieza con un prefijo fijo ya recorría la colección; con 32 libros no cambia nada. Si el catálogo crece a miles de títulos, el siguiente paso sería un índice de Atlas Search.
+
+### Tests
+
+- `test/books.router.test.js`: la API encuentra con y sin tilde, en mayúscula y con eñe, y un texto con caracteres de regex no rompe la búsqueda.
+- `test/bookData.test.js`: el catálogo encuentra "Cortázar" al buscar "cortazar" y deja en el campo lo que escribió el lector.
+
+---
+
 ## Catálogo con 32 libros (09/12/2026)
 
 ### Qué cambió
