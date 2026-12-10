@@ -46,6 +46,22 @@ describe('Books router integration tests', function () {
     expect(regex.body.payload).to.have.length(0);
   });
 
+  it('GET /api/books busca sin distinguir acentos, eñes ni mayúsculas', async function () {
+    await booksService.create({ title: 'Cien años de soledad', author: 'Gabriel García Márquez', publishedYear: 1967 });
+    await booksService.create({ title: 'El túnel', author: 'Ernesto Sabato', publishedYear: 1948 });
+    await booksService.create({ title: 'Ficciones', author: 'Jorge Luis Borges', publishedYear: 1944 });
+    const titlesFor = async (q) => (await requester.get('/api/books').query({ q }).expect(200)).body.payload.map((b) => b.title);
+
+    expect(await titlesFor('garcia marquez')).to.deep.equal(['Cien años de soledad']);
+    expect(await titlesFor('GARCÍA')).to.deep.equal(['Cien años de soledad']);
+    expect(await titlesFor('anos')).to.deep.equal(['Cien años de soledad']);
+    expect(await titlesFor('tunel')).to.deep.equal(['El túnel']);
+    // Con tilde también encuentra lo que se cargó sin tilde.
+    expect(await titlesFor('Sábato')).to.deep.equal(['El túnel']);
+    expect(await titlesFor('bórges')).to.deep.equal(['Ficciones']);
+    expect(await titlesFor('garcía (a+)+$')).to.deep.equal([]);
+  });
+
   it('POST /api/books creates a book (admin)', async function () {
     const response = await requester.post('/api/books').set('Cookie', adminCookie).send({ title: 'Dune', author: 'Frank Herbert', publishedYear: 1965 });
     expect(response.status).to.equal(200);
