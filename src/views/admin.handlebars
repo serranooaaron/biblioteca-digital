@@ -12,11 +12,43 @@
   </section>
 
   <nav class="tabs" aria-label="Secciones del panel">
-    <a href="/admin?tab=libros" {{#if isBooks}}aria-current="page"{{/if}}>Libros</a>
+    {{#if tabs.libros}}<a href="/admin?tab=libros" {{#if isBooks}}aria-current="page"{{/if}}>Libros</a>{{/if}}
+    <a href="/admin?tab=solicitudes" {{#if isRequests}}aria-current="page"{{/if}}>Solicitudes {{#if requests.length}}<small>{{requests.length}}<span class="sr-only"> esperando respuesta</span></small>{{/if}}</a>
     <a href="/admin?tab=prestamos" {{#if isLoans}}aria-current="page"{{/if}}>Préstamos activos <small>{{activeLoans.length}}</small></a>
-    <a href="/admin?tab=usuarios" {{#if isUsers}}aria-current="page"{{/if}}>Usuarios</a>
-    <a href="/admin?tab=mensajes" {{#if isMessages}}aria-current="page"{{/if}}>Mensajes <small data-pending-badge {{#unless pendingMessages}}hidden{{/unless}}><span data-pending-number>{{pendingMessages}}</span><span class="sr-only"> sin responder</span></small></a>
+    {{#if tabs.usuarios}}<a href="/admin?tab=usuarios" {{#if isUsers}}aria-current="page"{{/if}}>Usuarios</a>{{/if}}
+    {{#if tabs.mensajes}}<a href="/admin?tab=mensajes" {{#if isMessages}}aria-current="page"{{/if}}>Mensajes <small data-pending-badge {{#unless pendingMessages}}hidden{{/unless}}><span data-pending-number>{{pendingMessages}}</span><span class="sr-only"> sin responder</span></small></a>{{/if}}
   </nav>
+
+  {{#if isRequests}}
+    <section aria-label="Solicitudes de préstamo">
+      <div class="panel-head">
+        <p>{{requests.length}} {{plural requests.length "solicitud espera" "solicitudes esperan"}} respuesta. Al aprobar se crea el préstamo; al rechazar, el libro se libera y el lector recibe el motivo por email.</p>
+      </div>
+      <div class="request-list" data-requests>
+        {{#each requests}}
+          <article class="request" data-request="{{_id}}" data-request-title="{{book.title}}" data-request-reader="{{user.first_name}} {{user.last_name}}">
+            <div class="request__cover">{{#with book}}{{> cover}}{{/with}}</div>
+            <div class="request__info">
+              <h3><a class="link" href="/libros/{{book._id}}">{{book.title}}</a></h3>
+              <p class="request__meta">{{book.author}} · {{book.publishedYear}}</p>
+              <p class="request__reader"><strong>{{user.first_name}} {{user.last_name}}</strong> <small>{{user.email}}</small></p>
+              <p class="request__meta">Solicitado el {{date createdAt}} · vence el {{date expiresAt}} · tiene {{loansNow}} {{plural loansNow "libro" "libros"}} en préstamo{{#if waiting}} · {{waiting}} en lista de espera{{/if}}</p>
+            </div>
+            <form class="request__actions" data-request-form>
+              <label class="sr-only" for="reason-{{_id}}">Motivo si la rechazas (opcional)</label>
+              <input class="input input--sm" id="reason-{{_id}}" name="reason" maxlength="{{@root.reasonMax}}" placeholder="Motivo si la rechazas (opcional)" />
+              <div class="request__buttons">
+                <button class="btn btn--sm btn--primary" type="button" data-approve>Aprobar</button>
+                <button class="btn btn--sm btn--danger" type="button" data-reject>Rechazar</button>
+              </div>
+            </form>
+          </article>
+        {{else}}
+          <div class="empty-state"><h3>No hay solicitudes esperando</h3><p>Cuando un lector solicite un libro, aparece acá para aprobarla o rechazarla.</p></div>
+        {{/each}}
+      </div>
+    </section>
+  {{/if}}
 
   {{#if isBooks}}
     <section aria-label="Libros">
@@ -40,7 +72,7 @@
                 </td>
                 <td>{{publishedYear}}</td>
                 <td>
-                  {{#if held}}<span class="badge badge--off">Apartado</span>{{else if available}}<span class="badge badge--ok">Disponible</span>{{else}}<span class="badge badge--off">Prestado</span>{{/if}}
+                  {{#if held}}<span class="badge badge--off">Apartado</span>{{else if available}}<span class="badge badge--ok">Disponible</span>{{else if requested}}<span class="badge badge--off">Solicitado</span>{{else}}<span class="badge badge--off">Prestado</span>{{/if}}
                   {{#if waiting}}<small>{{waiting}} en espera</small>{{/if}}
                 </td>
                 <td>
@@ -113,15 +145,14 @@
                 <td><strong>{{first_name}} {{last_name}}{{#if isMe}} <span class="badge">Tú</span>{{/if}}</strong><small>{{email}}</small></td>
                 <td>
                   <label class="sr-only" for="role-{{_id}}">Rol de {{first_name}}</label>
-                  <select class="input input--sm" id="role-{{_id}}" data-role {{#if isMe}}disabled title="No puedes cambiar tu propio rol"{{/if}}>
-                    <option value="user" {{#if (eq role "user")}}selected{{/if}}>Lector</option>
-                    <option value="admin" {{#if (eq role "admin")}}selected{{/if}}>Administrador</option>
+                  <select class="input input--sm" id="role-{{_id}}" data-role {{#unless roleEditable}}disabled title="{{#if isMe}}No puedes cambiar tu propio rol{{else}}Solo el admin dev cambia este rol{{/if}}"{{/unless}}>
+                    {{#each roleChoices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
                   </select>
                 </td>
                 <td>{{books.length}}</td>
                 <td>
                   <div class="table__actions">
-                    <button class="btn btn--sm btn--danger" type="button" data-delete-user {{#if isMe}}disabled{{/if}}>Borrar</button>
+                    {{#if @root.canDeleteUsers}}<button class="btn btn--sm btn--danger" type="button" data-delete-user {{#if isMe}}disabled{{/if}}>Borrar</button>{{/if}}
                   </div>
                 </td>
               </tr>

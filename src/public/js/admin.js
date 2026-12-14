@@ -198,7 +198,7 @@ usersTable?.addEventListener('change', (event) => {
   select.disabled = true;
   api(`/api/users/${row.dataset.user}`, { method: 'PUT', body: { role: select.value } })
     .then(() => {
-      toast(`${row.dataset.userName} ahora es ${select.value === 'admin' ? 'administrador' : 'lector'}`);
+      toast(`${row.dataset.userName} ahora es ${select.selectedOptions[0].textContent.toLowerCase()}`);
       select.querySelectorAll('option').forEach((option) => option.toggleAttribute('selected', option.value === select.value));
       select.disabled = false;
     })
@@ -249,4 +249,31 @@ document.querySelector('[data-messages]')?.addEventListener('click', (event) => 
       toast(answered ? 'Mensaje marcado como respondido' : 'Mensaje de nuevo pendiente');
     })
     .catch(failWith(button));
+});
+
+/* ---------- Solicitudes de préstamo ---------- */
+// Aprobar crea el préstamo; rechazar libera el libro y le manda el motivo (si hay) al lector.
+document.querySelector('[data-requests]')?.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-approve], [data-reject]');
+  if (!button) return;
+  const card = button.closest('[data-request]');
+  const { requestTitle: title, requestReader: reader } = card.dataset;
+  const approving = button.matches('[data-approve]');
+  const reason = card.querySelector('[name="reason"]').value.trim();
+  const question = approving
+    ? `¿Aprobar el préstamo de “${title}” a ${reader}?`
+    : `¿Rechazar la solicitud de ${reader} para “${title}”?${reason ? '' : ' No escribiste un motivo.'}`;
+  if (!(await confirmDialog(question, { confirmLabel: approving ? 'Aprobar' : 'Rechazar', danger: !approving }))) return;
+
+  const buttons = card.querySelectorAll('button');
+  buttons.forEach((item) => { item.disabled = true; });
+  button.setAttribute('aria-busy', 'true');
+  try {
+    await api(`/api/loan-requests/${card.dataset.request}/${approving ? 'approve' : 'reject'}`, { method: 'PUT', body: approving ? undefined : { reason } });
+    reloadWith(approving ? `Aprobaste el préstamo de “${title}” a ${reader}.` : `Rechazaste la solicitud de ${reader}.`);
+  } catch (error) {
+    toast(error.message, { type: 'error' });
+    buttons.forEach((item) => { item.disabled = false; });
+    button.removeAttribute('aria-busy');
+  }
 });

@@ -1,13 +1,21 @@
 import { api, confirmDialog, reloadWith, toast } from './app.js';
 
-// Botones "Pedir", "Reservar" y "Salir de la lista" de cualquier página (catálogo, libro, mis préstamos).
-// Cada bloque [data-book-actions] lleva el id y el título del libro.
+// Botones "Solicitar", "Cancelar solicitud", "Reservar" y "Salir de la lista" de cualquier página
+// (catálogo, libro, mis préstamos). Cada bloque [data-book-actions] lleva el id y el título del libro.
 const ACTIONS = [
   {
     selector: '[data-borrow]',
-    busy: 'Pidiendo…',
-    run: (id) => api(`/api/loans/${id}`, { method: 'POST' }),
-    done: (title) => `Pediste “${title}”. ¡Buena lectura!`,
+    busy: 'Solicitando…',
+    run: (id) => api(`/api/loan-requests/${id}`, { method: 'POST' }),
+    done: (title) => `Solicitaste “${title}”. Te avisamos por email cuando la biblioteca lo apruebe.`,
+  },
+  {
+    selector: '[data-cancel-request]',
+    busy: 'Cancelando…',
+    confirm: (title) => `¿Cancelar tu solicitud de “${title}”? El libro queda libre para otro lector.`,
+    confirmLabel: 'Cancelar solicitud',
+    run: (id) => api(`/api/loan-requests/book/${id}`, { method: 'DELETE' }),
+    done: (title) => `Cancelaste tu solicitud de “${title}”.`,
   },
   {
     selector: '[data-reserve]',
@@ -19,6 +27,7 @@ const ACTIONS = [
     selector: '[data-cancel-reservation]',
     busy: 'Cancelando…',
     confirm: (title) => `¿Salir de la lista de espera de “${title}”? Perderás tu lugar.`,
+    confirmLabel: 'Salir de la lista',
     run: (id) => api(`/api/reservations/${id}`, { method: 'DELETE' }),
     done: (title) => `Saliste de la lista de espera de “${title}”.`,
   },
@@ -29,7 +38,7 @@ document.addEventListener('click', async (event) => {
     const button = event.target.closest(action.selector);
     if (!button) continue;
     const { bookId, bookTitle } = button.closest('[data-book-actions]').dataset;
-    if (action.confirm && !(await confirmDialog(action.confirm(bookTitle), { confirmLabel: 'Salir de la lista', danger: true }))) return;
+    if (action.confirm && !(await confirmDialog(action.confirm(bookTitle), { confirmLabel: action.confirmLabel, danger: true }))) return;
 
     const label = button.textContent;
     button.disabled = true;

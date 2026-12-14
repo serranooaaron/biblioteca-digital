@@ -1,0 +1,72 @@
+paths:
+  /api/loan-requests/{bid}:
+    post:
+      tags: [LoanRequests]
+      summary: Solicitar un libro (lector)
+      description: El libro queda apartado para el lector hasta que el personal responda o la solicitud venza (3 días). Las solicitudes pendientes cuentan para el tope de 3 libros.
+      parameters:
+        - { in: path, name: bid, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Solicitud creada; devuelve su id y hasta cuándo espera respuesta. }
+        '400': { description: El libro no está disponible o el lector llegó al tope. }
+        '401': { description: Sin sesión. }
+        '403': { description: 'La cuenta todavía no confirmó su email (code: EMAIL_NOT_VERIFIED).' }
+        '404': { description: Libro no encontrado. }
+        '409': { description: Otro lector lo solicitó o lo tiene apartado, o el lector ya lo solicitó. }
+  /api/loan-requests/mine:
+    get:
+      tags: [LoanRequests]
+      summary: Solicitudes del usuario logueado
+      responses:
+        '200': { description: Solicitudes, de la más nueva a la más vieja. }
+        '401': { description: Sin sesión. }
+  /api/loan-requests/book/{bid}:
+    delete:
+      tags: [LoanRequests]
+      summary: Cancelar la solicitud pendiente del lector para un libro
+      parameters:
+        - { in: path, name: bid, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Solicitud cancelada; el libro se libera. }
+        '404': { description: No hay una solicitud pendiente de ese libro. }
+  /api/loan-requests/:
+    get:
+      tags: [LoanRequests]
+      summary: Listar solicitudes (personal de la biblioteca)
+      parameters:
+        - { in: query, name: status, required: false, schema: { type: string, enum: [pendiente, aprobada, rechazada, cancelada, vencida] }, description: Por defecto, las pendientes }
+      responses:
+        '200': { description: Solicitudes con lector y libro. }
+        '403': { description: Solo el personal de la biblioteca. }
+  /api/loan-requests/{rid}/approve:
+    put:
+      tags: [LoanRequests]
+      summary: Aprobar una solicitud (personal de la biblioteca)
+      description: Crea el préstamo, que vence 14 días después, y avisa al lector por email.
+      parameters:
+        - { in: path, name: rid, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Aprobada; devuelve el id del préstamo y el vencimiento. }
+        '403': { description: Solo el personal de la biblioteca. }
+        '404': { description: Solicitud no encontrada. }
+        '409': { description: La solicitud ya no está pendiente o venció. }
+  /api/loan-requests/{rid}/reject:
+    put:
+      tags: [LoanRequests]
+      summary: Rechazar una solicitud (personal de la biblioteca)
+      description: Libera el libro (o lo aparta para el primero de la lista de espera) y le manda al lector el motivo por email.
+      parameters:
+        - { in: path, name: rid, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 300, description: Motivo opcional }
+      responses:
+        '200': { description: Rechazada. }
+        '400': { description: El motivo no es texto o es muy largo. }
+        '403': { description: Solo el personal de la biblioteca. }
+        '404': { description: Solicitud no encontrada. }
+        '409': { description: La solicitud ya no está pendiente o venció. }

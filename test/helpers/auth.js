@@ -33,3 +33,13 @@ export const loginAs = async (requester, role = 'user') => {
   const cookie = response.headers['set-cookie'][0].split(';')[0];
   return { user, cookie, password };
 };
+
+// Préstamo como en la biblioteca: el lector lo solicita y un ayudante lo aprueba. Devuelve la
+// respuesta de la solicitud si falla, o { status: 200, body: { payload: idDelPréstamo } }.
+export const borrowAs = async (requester, reader, bookId) => {
+  const requested = await requester.post(`/api/loan-requests/${bookId}`).set('Cookie', reader.cookie);
+  if (requested.status !== 201) return requested;
+  const staff = await loginAs(requester, 'ayudante');
+  const approved = await requester.put(`/api/loan-requests/${requested.body.payload._id}/approve`).set('Cookie', staff.cookie);
+  return { status: approved.status, body: { ...approved.body, payload: approved.body.payload?.loan } };
+};

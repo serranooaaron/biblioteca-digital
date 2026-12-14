@@ -2,14 +2,14 @@ paths:
   /api/loans/:
     get:
       tags: [Loans]
-      summary: Listar todos los préstamos (administradores)
+      summary: Listar todos los préstamos (personal de la biblioteca)
       parameters:
         - { in: query, name: active, required: false, schema: { type: boolean }, description: Solo préstamos sin devolver }
         - { in: query, name: overdue, required: false, schema: { type: boolean }, description: Solo préstamos vencidos }
       responses:
         '200': { description: Préstamos obtenidos correctamente. }
         '401': { description: Sin sesión. }
-        '403': { description: Solo administradores. }
+        '403': { description: Solo el personal de la biblioteca (ayudante, administrador, admin dev). }
   /api/loans/mine:
     get:
       tags: [Loans]
@@ -27,29 +27,17 @@ paths:
         '200': { description: Préstamo encontrado. }
         '403': { description: El préstamo es de otro usuario. }
         '404': { description: Préstamo no encontrado. }
-  /api/loans/{bid}:
-    post:
-      tags: [Loans]
-      summary: Pedir un libro para el usuario logueado
-      parameters:
-        - { in: path, name: bid, required: true, schema: { type: string } }
-      responses:
-        '200': { description: Préstamo creado correctamente. }
-        '400': { description: El libro ya está prestado o el usuario alcanzó el límite de 3 préstamos. }
-        '401': { description: Sin sesión. }
-        '403': { description: 'La cuenta todavía no confirmó su email (code: EMAIL_NOT_VERIFIED).' }
-        '404': { description: Libro no encontrado. }
   /api/loans/{uid}/{bid}:
     post:
       tags: [Loans]
-      summary: Registrar un préstamo a nombre de un usuario (administradores)
+      summary: Registrar un préstamo a nombre de un usuario (personal de la biblioteca)
       parameters:
         - { in: path, name: uid, required: true, schema: { type: string } }
         - { in: path, name: bid, required: true, schema: { type: string } }
       responses:
         '200': { description: Préstamo creado correctamente. }
         '400': { description: El libro ya está prestado o el usuario alcanzó el límite. }
-        '403': { description: Solo administradores. }
+        '403': { description: Solo el personal de la biblioteca (ayudante, administrador, admin dev). }
         '404': { description: Usuario o libro no encontrado. }
   /api/loans/{lid}/return:
     put:

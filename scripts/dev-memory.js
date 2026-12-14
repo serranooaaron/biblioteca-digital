@@ -8,16 +8,18 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 // La contraseña se genera en cada arranque y se muestra por consola.
 const randomPassword = () => crypto.randomBytes(9).toString('base64url');
 
+// Una cuenta por rol (ver src/utils/roles.js).
 const DEV_ACCOUNTS = [
-  { email: 'admin@biblioteca.test', password: randomPassword(), role: 'admin', first_name: 'Admin', last_name: 'Demo' },
+  { email: 'admin@biblioteca.test', password: randomPassword(), role: 'dev', first_name: 'Admin', last_name: 'Demo' },
+  { email: 'encargado@biblioteca.test', password: randomPassword(), role: 'admin', first_name: 'Encargado', last_name: 'Demo' },
+  { email: 'ayudante@biblioteca.test', password: randomPassword(), role: 'ayudante', first_name: 'Ayudante', last_name: 'Demo' },
   { email: 'lector@biblioteca.test', password: randomPassword(), role: 'user', first_name: 'Lector', last_name: 'Demo' },
 ];
 
-// Préstamos de ejemplo del lector, para ver cada estado del vencimiento: vencido, por vencer y al día.
+// Préstamos de ejemplo del lector, para ver cada estado del vencimiento: vencido y por vencer.
 const DEMO_LOANS = [
   { title: 'Rayuela', daysLeft: -3 },
   { title: 'Dune', daysLeft: 2 },
-  { title: 'Ficciones', daysLeft: 10 },
 ];
 
 const mongod = await MongoMemoryServer.create();
@@ -33,12 +35,14 @@ const DEMO_REVIEWS = [
   { title: '1984', rating: 4, comment: 'Inquietante y muy actual.' },
 ];
 
-const { seedBooks, seedLoan, seedReservation, seedReview, seedUser } = await import('../src/data/seeders.js');
+const { seedBooks, seedLoan, seedLoanRequest, seedReservation, seedReview, seedUser } = await import('../src/data/seeders.js');
 const { dbOptions } = await import('../src/utils/db.js');
 await mongoose.connect(process.env.MONGO_URL, dbOptions());
 await seedBooks();
-const [admin, reader] = await Promise.all(DEV_ACCOUNTS.map(seedUser));
+const [admin, , , reader] = await Promise.all(DEV_ACCOUNTS.map(seedUser));
 for (const loan of DEMO_LOANS) await seedLoan({ user: reader, ...loan });
+// Solicitud que espera el OK: aparece en el panel para aprobarla o rechazarla.
+await seedLoanRequest({ user: reader, title: 'Ficciones' });
 for (const review of DEMO_REVIEWS) await seedReview({ user: reader, ...review });
 // Lista de espera de ejemplo: el admin tiene "El Aleph" y el lector lo espera.
 await seedLoan({ user: admin, title: 'El Aleph', daysLeft: 6 });
@@ -46,7 +50,7 @@ await seedReservation({ user: reader, title: 'El Aleph' });
 await mongoose.disconnect();
 
 console.log('🧪 MongoDB en memoria listo. Cuentas de prueba:');
-for (const { email, password, role } of DEV_ACCOUNTS) console.log(`   ${role.padEnd(5)}  ${email} / ${password}`);
+for (const { email, password, role } of DEV_ACCOUNTS) console.log(`   ${role.padEnd(8)}  ${email} / ${password}`);
 
 await import('../src/app.js');
 

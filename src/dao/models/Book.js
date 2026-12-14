@@ -22,6 +22,9 @@ const schema = new mongoose.Schema({
   // Al devolverse un libro con lista de espera queda apartado para el primero de la lista hasta esta fecha.
   heldFor: { type: mongoose.SchemaTypes.ObjectId, ref: 'Users', default: null },
   heldUntil: { type: Date, default: null },
+  // Lector con una solicitud de préstamo pendiente: mientras espera el OK, el libro no está
+  // disponible para nadie más (se puede reservar, como uno prestado).
+  requestedBy: { type: mongoose.SchemaTypes.ObjectId, ref: 'Users', default: null },
 });
 
 // Para encontrar rápido los apartados vencidos y los que esperan a un lector.

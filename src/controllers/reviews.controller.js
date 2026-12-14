@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isAdminRole } from '../utils/roles.js';
 import { booksService, loansService, reviewsService } from '../services/index.js';
 import { COMMENT_MAX } from '../dao/models/Review.js';
 
@@ -113,7 +114,7 @@ const deleteReview = async (req, res) => {
   }
   const review = await reviewsService.getBy({ _id: req.params.rid, book: req.params.bid });
   if (!review) return res.status(404).send({ status: 'error', error: 'Review not found' });
-  if (req.user.role !== 'admin' && String(review.user) !== req.user.id) {
+  if (!isAdminRole(req.user.role) && String(review.user) !== req.user.id) {
     return res.status(403).send({ status: 'error', error: 'Esta reseña no te pertenece' });
   }
   await reviewsService.delete(review._id);

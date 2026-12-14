@@ -29,7 +29,7 @@
           <a href="/catalogo" {{#if (eq currentPath "/catalogo")}}aria-current="page"{{/if}}>Catálogo</a>
           <a href="/ayuda" {{#if (eq currentPath "/ayuda")}}aria-current="page"{{/if}}>Ayuda</a>
           {{#if user}}<a href="/mis-prestamos" {{#if (eq currentPath "/mis-prestamos")}}aria-current="page"{{/if}}>Mis préstamos</a>{{/if}}
-          {{#if isAdmin}}<a href="/admin" {{#if (eq currentPath "/admin")}}aria-current="page"{{/if}}>Administrar</a>{{/if}}
+          {{#if isStaff}}<a href="/admin" {{#if (eq currentPath "/admin")}}aria-current="page"{{/if}}>Administrar{{#if pendingRequests}} <span class="nav-count">{{pendingRequests}}<span class="sr-only"> {{plural pendingRequests "solicitud" "solicitudes"}} por responder</span></span>{{/if}}</a>{{/if}}
         </nav>
 
         <div class="header-actions">
@@ -41,10 +41,10 @@
             <details class="user-menu">
               <summary class="avatar-chip" aria-label="Menú de la cuenta">{{initials user.name}}</summary>
               <div class="user-menu__panel">
-                <p><strong>{{user.name}}</strong>{{user.email}}</p>
+                <p><strong>{{user.name}}</strong>{{user.email}}{{#if isStaff}}<small class="user-menu__role">{{roleLabel}}</small>{{/if}}</p>
                 <a href="/mis-prestamos">Mis préstamos</a>
                 <a href="/perfil">Mi perfil</a>
-                {{#if isAdmin}}<a href="/admin">Panel de administración</a>{{/if}}
+                {{#if isStaff}}<a href="/admin">Panel de la biblioteca</a>{{/if}}
                 <button type="button" data-logout>Cerrar sesión</button>
               </div>
             </details>

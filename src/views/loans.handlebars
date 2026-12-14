@@ -2,7 +2,7 @@
   <header class="page-head">
     <p class="eyebrow">Tu cuenta</p>
     <h1>Mis préstamos</h1>
-    <p>Préstamos activos: {{active.length}} de {{maxLoans}}. Cada préstamo dura {{loanDays}} días y se puede renovar {{#if (eq maxRenewals 1)}}una vez{{else}}{{maxRenewals}} veces{{/if}} si nadie reservó el libro. Reservas: {{reservations.length}} de {{maxReservations}}.</p>
+    <p>Préstamos activos: {{active.length}} de {{maxLoans}}{{#if pendingCount}} y {{pendingCount}} {{plural pendingCount "solicitud" "solicitudes"}} esperando el OK{{/if}}. Cada préstamo dura {{loanDays}} días y se puede renovar {{#if (eq maxRenewals 1)}}una vez{{else}}{{maxRenewals}} veces{{/if}} si nadie reservó el libro. Reservas: {{reservations.length}} de {{maxReservations}}.</p>
     <p class="page-head__aside">¿Una duda sobre un préstamo? <a class="link" href="/ayuda?tema=prestamo#contacto">Escríbele al responsable de préstamos</a></p>
   </header>
 
@@ -37,6 +37,33 @@
     </div>
   </section>
 
+  {{#if requests.length}}
+    <section class="section" aria-labelledby="requests-title">
+      <h2 class="section__title" id="requests-title">Solicitudes</h2>
+      <p class="section__lead">La biblioteca responde en {{requestDays}} días como mucho: mientras tanto el libro queda apartado para ti.</p>
+      <div class="loan-list">
+        {{#each requests}}
+          <article class="loan" {{#if pending}}data-book-actions data-book-id="{{book._id}}" data-book-title="{{book.title}}"{{/if}}>
+            <div class="loan__cover">{{#with book}}{{> cover}}{{/with}}</div>
+            <div class="loan__info">
+              <h3><a href="/libros/{{book._id}}">{{book.title}}</a></h3>
+              <p class="loan__author">{{book.author}} · {{book.publishedYear}}</p>
+              <p class="loan__meta">Lo solicitaste el {{date createdAt}}</p>
+              <p class="loan__due">
+                <span class="badge {{#if pending}}badge--off{{else}}badge--danger{{/if}}">{{statusLabel}}</span>
+                {{#if pending}}<span class="loan__renew">Hasta el {{date expiresAt}}</span>{{/if}}
+              </p>
+              {{#if reason}}<p class="loan__renew">Motivo: {{reason}}</p>{{/if}}
+            </div>
+            {{#if pending}}
+              <div class="loan__actions"><button class="btn btn--ghost" type="button" data-cancel-request>Cancelar solicitud</button></div>
+            {{/if}}
+          </article>
+        {{/each}}
+      </div>
+    </section>
+  {{/if}}
+
   <section class="section" aria-labelledby="reservas-title">
     <h2 class="section__title" id="reservas-title">Mis reservas</h2>
     <div class="loan-list" data-reservation-list>
@@ -56,7 +83,7 @@
             </p>
           </div>
           <div class="loan__actions">
-            {{#if ready}}<button class="btn btn--primary" type="button" data-borrow {{#if (eq @root.loansLeft 0)}}disabled title="Ya tienes {{@root.maxLoans}} libros prestados: devuelve uno para retirarlo"{{/if}}>Pedir</button>{{/if}}
+            {{#if ready}}<button class="btn btn--primary" type="button" data-borrow {{#if (eq @root.loansLeft 0)}}disabled title="Ya tienes {{@root.maxLoans}} libros prestados o solicitados: devuelve uno para solicitarlo"{{/if}}>Solicitar</button>{{/if}}
             <button class="btn btn--ghost" type="button" data-cancel-reservation>Cancelar reserva</button>
           </div>
         </article>

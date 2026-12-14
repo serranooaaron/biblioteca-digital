@@ -69,17 +69,22 @@ export const reservationsOf = async (userId) => {
   return new Map(entries);
 };
 
-// Qué puede hacer un lector con un libro: pedirlo, reservarlo, o ver su lugar en la lista.
-export const bookState = (book, { userId, myBookIds = new Set(), myReservations = new Map(), waiting = {}, now = new Date() } = {}) => {
+// Qué puede hacer un lector con un libro: solicitarlo, reservarlo, o ver su lugar en la lista.
+// myRequests: solicitudes pendientes del lector (Map<bookId, { expiresAt }>).
+export const bookState = (book, { userId, myBookIds = new Set(), myReservations = new Map(), myRequests = new Map(), waiting = {}, now = new Date() } = {}) => {
   const id = String(book._id);
   const held = isHeld(book, now);
   const heldForMe = Boolean(userId) && held && String(book.heldFor) === String(userId);
   const mine = myBookIds.has(id);
   const canBorrow = Boolean(book.available) && (!held || heldForMe);
   const reservation = myReservations.get(id);
+  const myRequest = myRequests.get(id);
   return {
     mine,
     canBorrow,
+    // Lo solicitó este lector y espera el OK de la biblioteca.
+    requestedByMe: Boolean(myRequest) && !book.available,
+    requestExpiresAt: myRequest?.expiresAt ?? null,
     heldForMe,
     heldForOther: Boolean(book.available) && held && !heldForMe,
     heldUntil: held ? book.heldUntil : null,

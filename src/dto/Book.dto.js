@@ -25,8 +25,8 @@ export default class BookDTO {
 
   static getPublicFrom(book) {
     const plain = typeof book.toObject === 'function' ? book.toObject() : book;
-    // No se expone para quién está apartado: solo si lo está y hasta cuándo.
-    const { heldFor, heldUntil, ...rest } = plain;
+    // No se expone para quién está apartado ni quién lo solicitó: solo si lo está y hasta cuándo.
+    const { heldFor, heldUntil, requestedBy, ...rest } = plain;
     const held = Boolean(heldFor && heldUntil && new Date(heldUntil) > new Date());
     const cover = toPublicCover(plain.cover);
     return {
@@ -39,6 +39,7 @@ export default class BookDTO {
       genreList: (plain.genres ?? []).map((id) => ({ id, label: genreLabel(id) })),
       held,
       heldUntil: held ? heldUntil : null,
+      requested: Boolean(requestedBy) && !plain.available,
     };
   }
 }

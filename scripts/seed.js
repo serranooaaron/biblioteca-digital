@@ -1,4 +1,4 @@
-// Carga el catálogo inicial y, si se definen ADMIN_EMAIL y ADMIN_PASSWORD, la cuenta administradora.
+// Carga el catálogo inicial y, si se definen ADMIN_EMAIL y ADMIN_PASSWORD, la cuenta del admin dev.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -36,7 +36,8 @@ try {
   const admin = await seedUser({
     email: process.env.ADMIN_EMAIL,
     password: process.env.ADMIN_PASSWORD,
-    role: 'admin',
+    // La primera cuenta es el admin dev: el gestor de usuarios, que da los demás roles desde el panel.
+    role: 'dev',
     first_name: 'Admin',
     last_name: 'Biblioteca',
   });

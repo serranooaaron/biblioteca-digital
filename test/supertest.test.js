@@ -128,7 +128,8 @@ describe('Digital Library API', function () {
   });
 
   it('does not let a user change their password through PUT /api/users', async function () {
-    const { cookie: adminCookie, user: admin, password } = await loginAs(requester, 'admin');
+    // Cambiar los datos de una cuenta es del admin dev.
+    const { cookie: adminCookie, user: admin, password } = await loginAs(requester, 'dev');
     const response = await requester.put(`/api/users/${admin._id}`).set('Cookie', adminCookie).send({ password: randomPassword(), first_name: 'Nuevo' });
     const login = await requester.post('/api/sessions/login').send({ email: admin.email, password });
     expect(response.status).to.equal(200);
