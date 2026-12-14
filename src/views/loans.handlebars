@@ -2,7 +2,7 @@
   <header class="page-head">
     <p class="eyebrow">Tu cuenta</p>
     <h1>Mis préstamos</h1>
-    <p>Préstamos activos: {{active.length}} de {{maxLoans}}. Cada préstamo dura {{loanDays}} días. Reservas: {{reservations.length}} de {{maxReservations}}.</p>
+    <p>Préstamos activos: {{active.length}} de {{maxLoans}}. Cada préstamo dura {{loanDays}} días y se puede renovar {{#if (eq maxRenewals 1)}}una vez{{else}}{{maxRenewals}} veces{{/if}} si nadie reservó el libro. Reservas: {{reservations.length}} de {{maxReservations}}.</p>
     <p class="page-head__aside">¿Una duda sobre un préstamo? <a class="link" href="/ayuda?tema=prestamo#contacto">Escríbele al responsable de préstamos</a></p>
   </header>
 
@@ -16,9 +16,17 @@
             <h3>{{book.title}}</h3>
             <p class="loan__author">{{book.author}} · {{book.publishedYear}}</p>
             <p class="loan__meta">Lo pediste el {{date createdAt}}</p>
-            <p class="loan__due">{{> loanDue}}</p>
+            <p class="loan__due">{{> loanDue}}{{#if renewals}} <span class="badge">Renovado</span>{{/if}}</p>
+            {{#if renewBlocked}}
+              <p class="loan__renew">{{renewBlocked}}</p>
+            {{else}}
+              <p class="loan__renew">Si lo renuevas, vence el {{date renewUntil}}.</p>
+            {{/if}}
           </div>
-          <button class="btn btn--primary" type="button" data-return>Devolver</button>
+          <div class="loan__actions">
+            {{#unless renewBlocked}}<button class="btn" type="button" data-renew data-renew-until="{{date renewUntil}}">Renovar</button>{{/unless}}
+            <button class="btn btn--primary" type="button" data-return>Devolver</button>
+          </div>
         </article>
       {{/each}}
       <div class="empty-state" data-empty {{#if active.length}}hidden{{/if}}>
