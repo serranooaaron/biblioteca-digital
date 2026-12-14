@@ -5,6 +5,99 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Solicitudes de préstamo y roles del personal (14/12/2026)
+
+### Qué cambió
+
+- **Préstamos:** el lector ya no se presta un libro solo: lo **solicita**. El libro queda apartado para él y el personal de la biblioteca aprueba la solicitud (se crea el préstamo) o la rechaza con un motivo opcional. Si nadie responde en 3 días, la solicitud vence. En los tres casos el lector recibe un email.
+- **Roles:**
+
+  | Rol | Puede |
+  |---|---|
+  | Lector (`user`) | Solicitar, reservar, renovar y devolver sus libros |
+  | Ayudante de biblioteca (`ayudante`) | Responder solicitudes, registrar préstamos y devoluciones, renovar |
+  | Administrador (`admin`) | Además: catálogo, reseñas, mensajes y pasar cuentas entre lector y ayudante |
+  | Admin dev (`dev`) | Además: gestión de usuarios, dar o quitar cualquier rol (el único que nombra administradores) y borrar cuentas |
+
+- **Panel:** pestañas según el rol. La nueva pestaña "Solicitudes" muestra las pendientes de la más vieja a la más nueva, con el lector, cuántos libros tiene y si hay lista de espera. El menú del personal muestra cuántas esperan respuesta.
+- **Lector:** "Pedir" pasa a "Solicitar" en la tarjeta, la página del libro y la tapa. El libro solicitado muestra "Solicitado" y "Cancelar solicitud". "Mis préstamos" lista las solicitudes pendientes y las rechazadas o vencidas de los últimos 30 días, con el motivo.
+
+### Piezas
+
+| Archivo | Qué hace |
+|---|---|
+| `src/utils/roles.js` | Roles, quién es personal (`STAFF_ROLES`) o administrador (`ADMIN_ROLES`) y `canChangeRole` |
+| `src/middlewares/auth.js` | `requireRole(...roles)` y sus atajos `requireStaff`, `requireAdmin`, `requireDev`; `isStaff`, `isAdmin`, `isDev` y `roleLabel` para las vistas |
+| `src/dao/models/LoanRequest.js` | Solicitud: lector, libro, estado, vencimiento, quién respondió y el préstamo creado. Índice único parcial `{ book }` para las pendientes: un libro tiene como mucho una |
+| `src/dao/models/Book.js` | `requestedBy`: el lector con la solicitud pendiente. `BookDTO` no lo expone: solo `requested: true` |
+| `src/utils/loanRequests.js` | `createRequest`, `approveRequest`, `rejectRequest`, `cancelRequest`, `expireLoanRequests` y `startLoan` (compartido con el préstamo que registra el personal) |
+| `src/routes/loanRequests.router.js` | `POST /api/loan-requests/:bid`, `GET /mine`, `DELETE /book/:bid` (lector); `GET /`, `PUT /:rid/approve`, `PUT /:rid/reject` (personal) |
+| `src/data/adminDev.js` + `scripts/promover-admin-dev.js` | Pasa la cuenta administradora actual a admin dev, una vez |
+
+### Cómo funciona
+
+1. **Solicitar:**
+   - Comprueba que el libro esté disponible (o apartado para ese lector) y el tope de 3 libros, contando préstamos y solicitudes pendientes.
+   - Toma el libro con un `updateOne` condicional (`available: true`, `requestedBy: null` y sin apartado para otro). De dos lectores a la vez gana uno; el otro recibe 409 y puede reservarlo.
+   - Crea la solicitud con vencimiento al final del día 3. Si la creación falla, devuelve el libro.
+   - El índice único parcial es la segunda barrera.
+2. **Responder:** cada respuesta pasa la solicitud de `pendiente` a otro estado con `findOneAndUpdate({ status: 'pendiente' })`. Aprobar y rechazar a la vez, o responder y vencer, aplica una sola.
+   - **Aprobar** exige además que no esté vencida y crea el préstamo con `startLoan`: vence 14 días después de la aprobación.
+   - **Rechazar y cancelar** liberan el libro con `assignHold`: queda apartado para el primero de la lista de espera, o disponible.
+3. **Vencer:** `expireLoanRequests` corre en cada página (como los apartados vencidos), al solicitar o responder, y cada hora junto con los recordatorios.
+4. **Emails:** salen después de la decisión. Si el envío falla, la decisión queda igual y el error va al log.
+5. **Roles:** `canChangeRole(actor, rolActual, rolNuevo)` exige que los dos roles estén entre los que puede dar quien hace el cambio. El administrador solo da `user` y `ayudante`, así que no puede tocar a otro administrador ni al admin dev. Nadie cambia su propio rol, y los nombres solo los cambia el admin dev.
+
+### Por qué así
+
+- **Colección aparte y no un estado más del préstamo:** los préstamos (vencimiento, renovación, recordatorios, reseñas) siguen igual, y una solicitud rechazada no deja un "préstamo" que nunca existió.
+- **El libro queda apartado:** se usa el mismo mecanismo que un libro prestado (`available: false`), así reservar, el catálogo y el panel ya lo entienden. `requestedBy` distingue "solicitado" de "prestado".
+- **El préstamo corre desde la aprobación:** el lector no pierde días mientras espera.
+- **Personal en tres niveles:** el ayudante no toca el catálogo ni los usuarios. Solo el admin dev crea administradores, así una cuenta de administrador comprometida no puede crear otras.
+- **Cuentas en Atlas:** la cuenta administradora que ya existe se pasa a admin dev con `node scripts/promover-admin-dev.js --aplicar`:
+  - sin `--aplicar` solo informa;
+  - con varias cuentas administradoras pide `--email`;
+  - si ya hay un admin dev, no hace nada.
+
+  `npm run seed` crea la cuenta de `ADMIN_EMAIL` como admin dev.
+
+### Límites conocidos
+
+- No hay aviso por email al personal cuando llega una solicitud: la ven en el panel y en el contador del menú.
+- Las solicitudes no se pueden editar: se cancelan y se vuelven a hacer.
+
+### Tests
+
+`test/loanRequests.test.js` (22):
+- **Solicitar:**
+  - aparta el libro hasta el día 3, sin préstamo todavía;
+  - dos lectores a la vez (201/409) y reservar el libro solicitado por otro;
+  - las solicitudes cuentan para el tope;
+  - con el libro apartado, solo para quien le toca;
+  - 401, 403 sin email confirmado y 404;
+  - cancelar, solo el propio lector.
+- **Responder:**
+  - aprobar crea el préstamo de 14 días, con email;
+  - aprobar y rechazar a la vez aplican una sola;
+  - el rechazo valida el motivo, libera el libro para la lista de espera y manda el motivo por email;
+  - el vencimiento manda email y bloquea la aprobación;
+  - cualquier página vence las atrasadas;
+  - solo el personal responde;
+  - borrar la cuenta libera el libro.
+- **Roles:**
+  - el administrador solo entre lector y ayudante, sin tocar a otros administradores ni borrar;
+  - el admin dev da cualquiera menos el propio;
+  - el ayudante sin usuarios ni catálogo, con préstamos.
+- **Vistas:**
+  - "Solicitado" sin revelar quién;
+  - "Mis préstamos" con la pendiente y la rechazada con el motivo escapado;
+  - pestañas, contador y opciones de rol según cada rol.
+- **Admin dev inicial:** prueba, aplicar una vez y elegir entre varias.
+
+Los tests que necesitan un préstamo lo hacen como en la biblioteca, con `borrowAs` (`test/helpers/auth.js`): solicitud y aprobación de un ayudante.
+
+---
+
 ## Tapas que llevan al libro (14/12/2026)
 
 ### Qué cambió
