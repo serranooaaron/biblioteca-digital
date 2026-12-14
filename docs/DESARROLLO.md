@@ -5,6 +5,26 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Actualización a Mongoose 9.13.2 (14/12/2026)
+
+### Qué cambió
+
+- `mongoose` pasó de `9.12.3` a `9.13.2`, fijada en `package.json`. Con ella el driver `mongodb` pasa de `7.8.0` a `7.9.1` (Mongoose 9.13 declara `mongodb ~7.9`).
+- No cambia código de la biblioteca: la conexión en `src/app.js` con `dbOptions()`, los modelos y los DAO siguen igual.
+
+### Por qué
+
+- Aviso [GHSA-c5cf-gf4q-92vj](https://github.com/advisories/GHSA-c5cf-gf4q-92vj) en el driver, de `6.7.0` a `7.8.x`: cuando un cliente usa autenticación `MONGODB-OIDC` con un callback propio (`OIDC_CALLBACK` u `OIDC_HUMAN_CALLBACK`) y la cadena de conexión trae `ENVIRONMENT`, el token se podía mandar a un host que no estaba en `ALLOWED_HOSTS`. Se corrige en `7.9.0`.
+- La biblioteca no usa OIDC: se conecta con usuario y clave (SCRAM) por `mongodb+srv://`, y la cadena sale de la variable de entorno `MONGO_URL`, nunca de un dato del usuario. El riesgo real era nulo, pero el aviso aparecía en la auditoría de producción.
+- Se eligió subir Mongoose y no forzar el driver con un `override`: `9.12.3` declara `mongodb ~7.8`, y forzar `7.9` dejaría una combinación que Mongoose no prueba. `9.13.2` tiene más de una semana publicada; `9.13.3` y `9.13.4` eran demasiado recientes. Queda alineada con `tienda-gamer`.
+- Lo que trae 9.13 además del driver: la opción de esquema `defaultSort` (solo actúa si se configura), mejoras de rendimiento en arrays de subdocumentos y validación, y arreglos chicos en alias de esquemas y tipos.
+
+### Tests
+
+- Suite completa sobre `mongodb-memory-server`: 188 tests en verde, incluido `test/security.test.js` con los operadores rechazados por `sanitizeFilter`.
+
+---
+
 ## Búsqueda sin distinguir acentos (10/12/2026)
 
 ### Qué cambió
