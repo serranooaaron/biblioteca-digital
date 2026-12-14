@@ -230,6 +230,33 @@ describe('Datos de los libros', function () {
       expect(api.body.payload.map((book) => book.title)).to.deep.equal(['Ficciones']);
     });
 
+    it('la tapa lleva al libro y, con mouse, ofrece la misma acción que el botón de la tarjeta', async function () {
+      const free = await create({ title: 'Rayuela', author: 'Julio Cortázar' });
+      const lent = await create({ title: 'Ficciones', author: 'Jorge Luis Borges', available: false });
+
+      const anonymous = await requester.get('/catalogo').expect(200);
+      expect(anonymous.text).to.include(`<a class="book-card__cover-link" href="/libros/${free._id}" tabindex="-1" aria-hidden="true">`);
+      expect(anonymous.text).to.match(/cover-action__btn" href="\/login\?next=[^"]*" tabindex="-1">Pedir prestado</);
+
+      const { cookie } = await loginAs(requester, 'user');
+      const reader = await requester.get('/catalogo').set('Cookie', cookie).expect(200);
+      const actions = [...reader.text.matchAll(/class="cover-action" data-book-actions data-book-id="([a-f0-9]+)"[\s\S]*?(data-borrow|data-reserve)>/g)]
+        .map(([, id, action]) => [id, action]);
+      expect(actions).to.deep.include.members([[String(free._id), 'data-borrow'], [String(lent._id), 'data-reserve']]);
+      // Fuera del teclado y de los lectores de pantalla: el botón de la tarjeta hace lo mismo.
+      expect(reader.text).to.match(/class="cover-action"[^>]*aria-hidden="true"/);
+
+      await requester.post(`/api/loans/${free._id}`).set('Cookie', cookie).expect(200);
+      const mine = await requester.get('/catalogo').set('Cookie', cookie).expect(200);
+      expect(mine.text).to.not.include(`data-book-id="${free._id}" data-book-title="Rayuela" aria-hidden="true"`);
+    });
+
+    it('las tapas del estante del inicio llevan a cada libro', async function () {
+      const book = await create({ title: 'Rayuela', author: 'Julio Cortázar' });
+      const home = await requester.get('/').expect(200);
+      expect(home.text).to.include(`<a class="hero__book" href="/libros/${book._id}" tabindex="-1">`);
+    });
+
     it('el catálogo busca sin distinguir acentos y conserva lo que escribió el lector', async function () {
       await create({ title: 'Rayuela', author: 'Julio Cortázar' });
       await create({ title: 'Ficciones', author: 'Jorge Luis Borges' });

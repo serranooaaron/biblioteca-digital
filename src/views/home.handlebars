@@ -16,7 +16,8 @@
         </dl>
       </div>
       <div class="hero__shelf" aria-hidden="true">
-        {{#each latest}}<div class="hero__book">{{> cover}}</div>{{/each}}
+        {{!-- Estante decorativo: con el mouse cada tapa lleva a su libro; con teclado se llega desde el catálogo. --}}
+        {{#each latest}}<a class="hero__book" href="/libros/{{_id}}" tabindex="-1">{{> cover}}</a>{{/each}}
       </div>
     </div>
   </section>

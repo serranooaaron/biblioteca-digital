@@ -5,6 +5,40 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Tapas que llevan al libro (14/12/2026)
+
+### Qué cambió
+
+- En el catálogo, la tapa de cada libro lleva a su página, igual que el título.
+- Con mouse, al pasar sobre la tapa, esta se oscurece y aparece la misma acción que tiene el botón de la tarjeta:
+  - "Pedir prestado" si está disponible;
+  - "Reservar" si está prestado;
+  - el link a ingresar si no hay sesión.
+- Las tapas del estante del inicio llevan a cada libro.
+
+### Cómo funciona
+
+- `src/views/catalog.handlebars` envuelve la tapa en un link al libro con `tabindex="-1"` y `aria-hidden="true"`. El título ya es ese mismo link: con teclado o lector de pantalla no hace falta una parada más que diga lo mismo.
+- `src/views/partials/coverAction.handlebars` repite el botón principal de la tarjeta solo cuando se puede usar. No aparece si el libro es del lector, si falta confirmar el email o si ya llegó al tope de préstamos o reservas.
+  - Lleva `data-book-actions`, así `bookActions.js` lo maneja igual que al de la tarjeta, sin código nuevo.
+  - También va con `aria-hidden` y `tabindex="-1"`, porque el botón de la tarjeta hace lo mismo.
+- `src/public/css/styles.css`:
+  - la acción se muestra solo con `(hover: hover) and (pointer: fine)`;
+  - en pantallas táctiles no existe: el hover queda "pegado" después del toque y taparía la tapa;
+  - al tocar, la tapa se hunde un poco antes de abrir el libro, y la acción sigue en el botón de la tarjeta;
+  - con movimiento reducido, la regla general ya apaga las transiciones.
+
+### Tests
+
+`test/bookData.test.js`:
+- la tapa enlaza al libro fuera del orden del teclado;
+- sin sesión ofrece ingresar;
+- con sesión ofrece pedir el disponible y reservar el prestado;
+- con el libro ya prestado al lector no ofrece nada;
+- el estante del inicio enlaza a cada libro.
+
+---
+
 ## Actualización a Mongoose 9.13.2 (14/12/2026)
 
 ### Qué cambió
