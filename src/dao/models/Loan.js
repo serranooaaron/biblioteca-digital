@@ -8,6 +8,10 @@ const schema = new mongoose.Schema({
   returnedAt: Date,
   // Cuándo se envió el recordatorio de devolución (uno por préstamo).
   reminderSentAt: { type: Date, default: null },
+  // Renovaciones: cuántas se hicieron (los préstamos anteriores no tienen el campo y cuentan 0)
+  // y cuándo fue la última.
+  renewals: { type: Number, default: 0, min: 0 },
+  renewedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 // Cada página del lector cuenta sus préstamos activos, y el panel lista los activos del más nuevo al más viejo.

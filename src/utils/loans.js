@@ -18,6 +18,23 @@ export const dueDateFrom = (start = new Date()) => {
   return due;
 };
 
+// Renovaciones por préstamo. Cada una suma LOAN_DAYS desde el vencimiento actual: un libro
+// puede quedar en manos del mismo lector hasta 2 × LOAN_DAYS días si nadie lo espera.
+export const MAX_RENEWALS = 1;
+
+// Vencimiento después de renovar: LOAN_DAYS días más desde el vencimiento actual.
+export const renewedDueDate = (loan) => dueDateFrom(loan.dueDate ?? dueDateFrom(loan.createdAt));
+
+// Por qué no se puede renovar un préstamo, o null si se puede. `waiting` es cuántos lectores
+// tienen reservado el libro. Lo usan la API y "Mis préstamos", así dicen lo mismo.
+export const renewalBlock = (loan, { waiting = 0 } = {}, now = new Date()) => {
+  if (loan.returned) return 'El libro ya fue devuelto';
+  if ((loan.renewals ?? 0) >= MAX_RENEWALS) return 'Ya renovaste este préstamo: cuando termines, devuélvelo';
+  if (loanStatus(loan, now).overdue) return 'El préstamo está vencido: devuelve el libro para no demorar a otros lectores';
+  if (waiting > 0) return waiting === 1 ? 'Hay un lector esperando este libro' : `Hay ${waiting} lectores esperando este libro`;
+  return null;
+};
+
 // Estado del vencimiento de un préstamo. Los préstamos anteriores a esta función no tienen
 // dueDate guardado: para ellos se calcula desde la fecha en que se pidieron.
 export const loanStatus = (loan, now = new Date()) => {

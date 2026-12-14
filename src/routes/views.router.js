@@ -8,12 +8,13 @@ import UserDTO from '../dto/User.dto.js';
 import BookDTO from '../dto/Book.dto.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { accentInsensitiveRegex } from '../utils/index.js';
-import { LOAN_DAYS, MAX_ACTIVE_LOANS, loanStatus } from '../utils/loans.js';
+import { LOAN_DAYS, MAX_ACTIVE_LOANS, MAX_RENEWALS, loanStatus, renewalBlock, renewedDueDate } from '../utils/loans.js';
 import { buildFaq } from '../data/faq.js';
 import { CONTACT_KEEP_DAYS, CONTACT_LIMITS, CONTACT_TOPICS } from '../utils/contact.js';
 import { GENRES, GENRE_IDS, MAX_GENRES, openLibraryUrl, storeLinks } from '../utils/bookCatalog.js';
 import bookModel from '../dao/models/Book.js';
 import contactMessageModel from '../dao/models/ContactMessage.js';
+import reservationModel from '../dao/models/Reservation.js';
 import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { findValidReset } from '../utils/passwordReset.js';
 import { VERIFY_HOURS, findValidVerification } from '../utils/emailVerification.js';
@@ -176,7 +177,21 @@ router.get('/mis-prestamos', requireAuth, asyncHandler(async (req, res) => {
   const withBook = loans
     .filter((loan) => loan.book)
     .map((loan) => ({ ...loan, ...loanStatus(loan), book: BookDTO.getPublicFrom(loan.book) }));
-  const active = withBook.filter((loan) => !loan.returned).sort(byDueDate);
+  // Cuántos lectores esperan cada libro en manos del lector: con alguien esperando no se renueva.
+  const activeLoans = withBook.filter((loan) => !loan.returned);
+  const waitingRows = activeLoans.length
+    ? await reservationModel.aggregate([
+      { $match: { book: mongoose.trusted({ $in: activeLoans.map((loan) => loan.book._id) }) } },
+      { $group: { _id: '$book', count: { $sum: 1 } } },
+    ])
+    : [];
+  const waitingBy = new Map(waitingRows.map((row) => [String(row._id), row.count]));
+  const active = activeLoans
+    .map((loan) => {
+      const blocked = renewalBlock(loan, { waiting: waitingBy.get(String(loan.book._id)) ?? 0 });
+      return { ...loan, renewBlocked: blocked, renewUntil: blocked ? null : renewedDueDate(loan) };
+    })
+    .sort(byDueDate);
 
   // Reservas: primero las que ya se pueden retirar, después por lugar en la lista.
   const positions = await reservationsOf(req.user.id);
@@ -201,6 +216,7 @@ router.get('/mis-prestamos', requireAuth, asyncHandler(async (req, res) => {
     reservations,
     history: withBook.filter((loan) => loan.returned),
     loanDays: LOAN_DAYS,
+    maxRenewals: MAX_RENEWALS,
     holdDays: HOLD_DAYS,
     maxReservations: MAX_RESERVATIONS,
     loansLeft: Math.max(0, MAX_ACTIVE_LOANS - active.length),
