@@ -5,6 +5,53 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Renovar un préstamo (14/12/2026)
+
+### Qué cambió
+
+- "Mis préstamos" muestra en cada libro prestado un botón **Renovar** con la fecha en que vencería después de renovar. Si no se puede renovar, en lugar del botón dice por qué.
+- `PUT /api/loans/:lid/renew` (dueño del préstamo o administrador) suma 14 días desde el vencimiento actual.
+- El préstamo guarda `renewals` (cuántas renovaciones) y `renewedAt` (la última). "Mis préstamos" y la pestaña Préstamos del panel marcan los renovados.
+- La ayuda suma "¿Puedo renovar un préstamo?". La documentación de Swagger (`src/docs/loans/loans.yaml`) suma la ruta y los campos.
+
+### La regla
+
+`renewalBlock(loan, { waiting })` en `src/utils/loans.js` devuelve el motivo por el que no se puede renovar, o `null` si se puede. La usan la API y la página, así las dos dicen lo mismo:
+
+1. El libro no se devolvió.
+2. No se renovó antes (`MAX_RENEWALS = 1`).
+3. El préstamo no está vencido. El día del vencimiento todavía se puede.
+4. Nadie reservó el libro.
+
+El vencimiento nuevo es `renewedDueDate(loan)`: `dueDateFrom` aplicado al vencimiento actual, o sea 14 días más, al terminar el día. Un libro puede quedar como mucho 28 días con el mismo lector.
+
+### Cómo funciona
+
+1. El controlador comprueba dueño o administrador, cuenta las reservas del libro y aplica la regla. Un libro devuelto responde 400; las otras tres razones, 409 con el motivo.
+2. La renovación es un `findOneAndUpdate` condicional: el filtro pide `returned: false` y `renewals: { $not: { $gte: MAX_RENEWALS } }`. El `$not` también acepta los préstamos viejos, que no tienen el campo. Dos pedidos a la vez renuevan una vez y el segundo recibe 409.
+3. La misma operación vuelve `reminderSentAt` a `null`. Así el recordatorio por email sale otra vez antes del vencimiento nuevo.
+4. Del body no se lee nada: la fecha y el contador los pone el servidor.
+5. "Mis préstamos" cuenta los lectores que esperan cada libro con una sola agregación sobre las reservas (usa el índice `{ book, createdAt }`).
+
+### Por qué así
+
+- **Desde el vencimiento y no desde hoy:** renovar el primer día no regala días, y renovar el último no los pierde. El total es siempre el mismo.
+- **Sin renovación con alguien esperando:** si no, quien reservó podría esperar indefinidamente.
+- **Sin renovación vencido:** renovar borraría el atraso, y el aviso de vencido es lo que hace que el libro vuelva.
+- **Límite conocido:** si alguien reserva el libro justo entre el conteo y la renovación, la renovación igual se aplica. La ventana es de milisegundos, y quien reservó sigue primero en la lista para cuando vuelva el libro.
+
+### Tests
+
+`test/renewals.test.js` (12):
+- **Renovación:** suma 14 días desde el vencimiento y vuelve a programar el recordatorio; una sola vez, también con dos pedidos a la vez; el body se ignora.
+- **Bloqueos:** no con alguien esperando; no vencido, pero sí el día del vencimiento.
+- **Datos viejos:** un préstamo sin `dueDate` ni `renewals` se renueva desde su vencimiento calculado.
+- **Permisos:** 401, 403, 404 y 400; el administrador puede.
+- **Mensajes:** la regla da el motivo de cada caso.
+- **Vistas:** botón y motivos en "Mis préstamos", marca en el panel, la pregunta de la ayuda.
+
+---
+
 ## Búsqueda sin distinguir acentos (10/12/2026)
 
 ### Qué cambió
