@@ -708,6 +708,33 @@ h1, h2 { text-wrap: balance; }
   .reviews__layout { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Tapa del catálogo: lleva al libro y, con mouse, ofrece pedirlo o reservarlo */
+.book-card__cover { position: relative; }
+.book-card__cover-link { display: block; border-radius: 6px 12px 12px 6px; }
+.book-card__cover-link .cover { transition: filter 0.2s ease, transform 0.15s ease; }
+/* Al tocar, la tapa se hunde un poco: confirma el toque antes de abrir el libro */
+.book-card__cover-link:active .cover { transform: scale(0.98); }
+.cover-action {
+  position: absolute;
+  inset: auto 8px 12px;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cover-action__btn { max-width: 100%; box-shadow: var(--shadow); }
+/* Solo con mouse: en pantallas táctiles el hover queda "pegado" y la acción ya está en el botón de la tarjeta */
+@media (hover: hover) and (pointer: fine) {
+  .book-card__cover:hover .cover-action { opacity: 1; transform: none; pointer-events: auto; }
+  .book-card__cover:hover .book-card__cover-link .cover { filter: brightness(0.82) saturate(0.9); }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .cover-action { display: none; }
+}
+a.hero__book { display: block; }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
