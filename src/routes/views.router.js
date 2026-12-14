@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { booksService, loansService, reservationsService, reviewsService, usersService } from '../services/index.js';
 import { getMyReview, getReviewsPage, hasBorrowed, toPublicReview } from '../controllers/reviews.controller.js';
 import { COMMENT_MAX } from '../dao/models/Review.js';
-import { requireAdmin, requireAuth } from '../middlewares/auth.js';
+import { requireAuth, requireStaff } from '../middlewares/auth.js';
 import UserDTO from '../dto/User.dto.js';
 import BookDTO from '../dto/Book.dto.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -19,6 +19,9 @@ import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { findValidReset } from '../utils/passwordReset.js';
 import { VERIFY_HOURS, findValidVerification } from '../utils/emailVerification.js';
 import { HOLD_DAYS, MAX_RESERVATIONS, bookState, isHeldFor, releaseExpiredHolds, reservationsOf } from '../utils/reservations.js';
+import { REQUEST_DAYS, expireLoanRequests, pendingRequestsOf } from '../utils/loanRequests.js';
+import loanRequestModel, { REQUEST_REASON_MAX } from '../dao/models/LoanRequest.js';
+import { ROLES, assignableRoles, isAdminRole, isStaff } from '../utils/roles.js';
 
 const router = Router();
 
@@ -30,7 +33,10 @@ router.use(asyncHandler(async (req, res, next) => {
   res.locals.maxReservations = MAX_RESERVATIONS;
   res.locals.overdueCount = 0;
   res.locals.readyHolds = [];
-  await releaseExpiredHolds();
+  res.locals.pendingRequests = 0;
+  await Promise.all([releaseExpiredHolds(), expireLoanRequests()]);
+  // El personal ve en el menú cuántas solicitudes esperan respuesta.
+  if (isStaff(req.user?.role)) res.locals.pendingRequests = await loanRequestModel.countDocuments({ status: 'pendiente' });
   if (req.user) {
     const [active, ready] = await Promise.all([
       loansService.getAll({ user: req.user.id, returned: false }).select('dueDate createdAt returned').lean(),
@@ -44,18 +50,24 @@ router.use(asyncHandler(async (req, res, next) => {
 
 // Lo que el lector logueado tiene prestado y reservado, para decidir qué botón mostrar en cada libro.
 const readerContext = async (req) => {
-  const context = { userId: req.user?.id, myBookIds: new Set(), myReservations: new Map(), waiting: await reservationsService.waitingByBook() };
+  const context = { userId: req.user?.id, myBookIds: new Set(), myReservations: new Map(), myRequests: new Map(), waiting: await reservationsService.waitingByBook() };
   if (req.user) {
-    const [me, myReservations] = await Promise.all([usersService.getUserById(req.user.id), reservationsOf(req.user.id)]);
+    const [me, myReservations, myRequests] = await Promise.all([
+      usersService.getUserById(req.user.id),
+      reservationsOf(req.user.id),
+      pendingRequestsOf(req.user.id),
+    ]);
     me?.books.forEach((entry) => context.myBookIds.add(String(entry._id)));
     context.myReservations = myReservations;
+    context.myRequests = new Map(myRequests.map((request) => [String(request.book), request]));
   }
   return context;
 };
 
-// Límites que le quedan al lector: se usan para deshabilitar "Pedir" y "Reservar" con su explicación.
+// Límites que le quedan al lector: se usan para deshabilitar "Solicitar" y "Reservar" con su
+// explicación. Las solicitudes que esperan el OK cuentan como libros en sus manos.
 const readerLimits = (req, context) => ({
-  loansLeft: req.user ? Math.max(0, MAX_ACTIVE_LOANS - context.myBookIds.size) : null,
+  loansLeft: req.user ? Math.max(0, MAX_ACTIVE_LOANS - context.myBookIds.size - context.myRequests.size) : null,
   reservationsLeft: req.user ? Math.max(0, MAX_RESERVATIONS - context.myReservations.size) : null,
 });
 
@@ -193,6 +205,19 @@ router.get('/mis-prestamos', requireAuth, asyncHandler(async (req, res) => {
     })
     .sort(byDueDate);
 
+  // Solicitudes: las que esperan el OK, y las últimas respuestas que no fueron un préstamo
+  // (rechazadas con su motivo, vencidas o canceladas) de los últimos 30 días.
+  const requestRows = await loanRequestModel.find({
+    user: req.user.id,
+    $or: [{ status: 'pendiente' }, { status: mongoose.trusted({ $in: ['rechazada', 'vencida', 'cancelada'] }), decidedAt: mongoose.trusted({ $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) }) }],
+  }).sort({ createdAt: -1 }).limit(10).populate('book').lean();
+  const requests = requestRows.filter((request) => request.book).map((request) => ({
+    ...request,
+    book: BookDTO.getPublicFrom(request.book),
+    pending: request.status === 'pendiente',
+    statusLabel: { pendiente: 'Espera el OK', rechazada: 'Rechazada', vencida: 'Venció sin respuesta', cancelada: 'Cancelada' }[request.status],
+  }));
+
   // Reservas: primero las que ya se pueden retirar, después por lugar en la lista.
   const positions = await reservationsOf(req.user.id);
   const reserved = await reservationsService.getAll({ user: req.user.id }).populate('book').lean();
@@ -214,12 +239,15 @@ router.get('/mis-prestamos', requireAuth, asyncHandler(async (req, res) => {
     title: 'Mis préstamos',
     active,
     reservations,
+    requests,
+    pendingCount: requests.filter((request) => request.pending).length,
+    requestDays: REQUEST_DAYS,
     history: withBook.filter((loan) => loan.returned),
     loanDays: LOAN_DAYS,
     maxRenewals: MAX_RENEWALS,
     holdDays: HOLD_DAYS,
     maxReservations: MAX_RESERVATIONS,
-    loansLeft: Math.max(0, MAX_ACTIVE_LOANS - active.length),
+    loansLeft: Math.max(0, MAX_ACTIVE_LOANS - active.length - requests.filter((request) => request.pending).length),
   });
 }));
 
@@ -232,7 +260,11 @@ router.get('/perfil', requireAuth, (req, res) => {
   });
 });
 
-const ADMIN_TABS = ['libros', 'prestamos', 'usuarios', 'mensajes'];
+// Pestañas del panel según el rol: el ayudante atiende solicitudes y préstamos; el administrador
+// y el admin dev ven todo.
+const ADMIN_TABS = ['libros', 'solicitudes', 'prestamos', 'usuarios', 'mensajes'];
+const STAFF_TABS = ['solicitudes', 'prestamos'];
+const tabsFor = (role) => (isAdminRole(role) ? ADMIN_TABS : STAFF_TABS);
 const MESSAGES_SHOWN = 100;
 
 // Mensajes del contacto: pendientes primero ("pendiente" < "respondido") y los más nuevos arriba.
@@ -250,16 +282,21 @@ const contactMessages = async () => {
   });
 };
 
-router.get('/admin', requireAdmin, asyncHandler(async (req, res) => {
-  const tab = ADMIN_TABS.includes(req.query.tab) ? req.query.tab : 'libros';
-  const [books, activeLoans, users, waiting, pendingMessages, messages] = await Promise.all([
+router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
+  const tabs = tabsFor(req.user.role);
+  const tab = tabs.includes(req.query.tab) ? req.query.tab : tabs[0];
+  const [books, activeLoans, users, waiting, pendingMessages, messages, requests] = await Promise.all([
     booksService.getAll({}).sort({ title: 1 }).lean(),
     loansService.getAll({ returned: false }).sort({ createdAt: -1 }).populate('user', 'first_name last_name email').populate('book', 'title author').lean(),
     usersService.getAll({}).sort({ last_name: 1, first_name: 1 }).lean(),
     reservationsService.waitingByBook(),
-    contactMessageModel.countDocuments({ status: 'pendiente' }),
+    isAdminRole(req.user.role) ? contactMessageModel.countDocuments({ status: 'pendiente' }) : 0,
     tab === 'mensajes' ? contactMessages() : [],
+    // Solicitudes que esperan el OK, de la más vieja a la más nueva: la que más espera, primero.
+    loanRequestModel.find({ status: 'pendiente' }).sort({ createdAt: 1 }).limit(100)
+      .populate('user', 'first_name last_name email books').populate('book', 'title author publishedYear cover coverId').lean(),
   ]);
+  const roleOptions = assignableRoles(req.user.role);
 
   const currentLoans = activeLoans
     .filter((loan) => loan.user && loan.book)
@@ -271,6 +308,15 @@ router.get('/admin', requireAdmin, asyncHandler(async (req, res) => {
     genres: GENRES.map(({ id, label }) => ({ id, label })),
     maxGenres: MAX_GENRES,
     tab,
+    tabs: Object.fromEntries(tabs.map((id) => [id, true])),
+    isRequests: tab === 'solicitudes',
+    requests: requests.filter((request) => request.user && request.book).map((request) => ({
+      ...request,
+      book: BookDTO.getPublicFrom(request.book),
+      loansNow: request.user.books?.length ?? 0,
+      waiting: waiting[String(request.book._id)] || 0,
+    })),
+    reasonMax: REQUEST_REASON_MAX,
     isBooks: tab === 'libros',
     isLoans: tab === 'prestamos',
     isUsers: tab === 'usuarios',
@@ -282,10 +328,24 @@ router.get('/admin', requireAdmin, asyncHandler(async (req, res) => {
     // Los apartados no se ofrecen para prestar a mano: esperan al lector de la lista.
     availableBooks: books.filter((book) => book.available && !BookDTO.getPublicFrom(book).held),
     activeLoans: currentLoans,
-    users: users.map((user) => ({ ...UserDTO.getPublicFrom(user), isMe: String(user._id) === req.user.id })),
+    // Cada fila ofrece solo los roles que quien mira puede dar; si no puede tocar a esa cuenta, el
+    // selector queda deshabilitado (un administrador no cambia a otro administrador ni al admin dev).
+    users: users.map((user) => {
+      const isMe = String(user._id) === req.user.id;
+      const editable = !isMe && roleOptions.includes(user.role);
+      return {
+        ...UserDTO.getPublicFrom(user),
+        isMe,
+        roleLabel: ROLES[user.role],
+        roleEditable: editable,
+        roleChoices: (editable ? roleOptions : [user.role]).map((id) => ({ id, label: ROLES[id], selected: id === user.role })),
+      };
+    }),
+    canDeleteUsers: req.user.role === 'dev',
     stats: {
       books: books.length,
-      loaned: books.filter((book) => !book.available).length,
+      // Prestados de verdad: un libro solicitado tampoco está disponible, pero todavía no se prestó.
+      loaned: books.filter((book) => !book.available && !book.requestedBy).length,
       overdue: currentLoans.filter((loan) => loan.overdue).length,
       users: users.length,
     },

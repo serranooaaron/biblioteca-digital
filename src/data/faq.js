@@ -11,6 +11,7 @@ import { passwordChecks } from '../public/js/passwordPolicy.js';
 import { CONTACT_TOPICS } from '../utils/contact.js';
 import { VERIFY_HOURS } from '../utils/emailVerification.js';
 import { REMINDER_DAYS } from '../utils/loanReminders.js';
+import { REQUEST_DAYS } from '../utils/loanRequests.js';
 
 const days = (count) => `${count} ${count === 1 ? 'día' : 'días'}`;
 const books = (count) => `${count} ${count === 1 ? 'libro' : 'libros'}`;
@@ -26,15 +27,22 @@ export const buildFaq = () => [
         id: 'como-pedir',
         q: '¿Cómo pido un libro prestado?',
         a: [
-          'Busca el libro en el Catálogo, entra a su página y toca "Pedir prestado". Necesitas una cuenta e iniciar sesión.',
+          'Busca el libro en el Catálogo y toca "Solicitar" (en la tarjeta, en su página o, con el mouse, sobre la tapa). Necesitas una cuenta e iniciar sesión.',
+          `La biblioteca revisa tu solicitud y te avisa por email cuando la aprueba: desde ahí corre el préstamo. Mientras tanto el libro queda apartado para ti. Si nadie responde en ${days(REQUEST_DAYS)}, la solicitud vence y el libro se libera.`,
           'Si el libro está prestado, puedes reservarlo y te avisamos cuando esté disponible.',
         ],
-        keywords: 'pedir prestamo prestar retirar',
+        keywords: 'pedir prestamo prestar retirar solicitar solicitud aprobar aprobacion ok',
+      },
+      {
+        id: 'cancelar-solicitud',
+        q: '¿Puedo cancelar una solicitud?',
+        a: ['Sí, mientras espera respuesta: toca "Cancelar solicitud" en "Mis préstamos" o en la página del libro. El libro queda libre para otro lector.'],
+        keywords: 'cancelar solicitud arrepentir',
       },
       {
         id: 'cuantos-libros',
         q: '¿Cuántos libros puedo tener a la vez?',
-        a: [`Hasta ${books(MAX_ACTIVE_LOANS)} prestados al mismo tiempo. Al devolver uno, puedes pedir otro.`],
+        a: [`Hasta ${books(MAX_ACTIVE_LOANS)} al mismo tiempo, contando los que solicitaste y esperan el OK. Al devolver uno, puedes solicitar otro.`],
         keywords: 'limite maximo cantidad',
       },
       {
@@ -136,7 +144,7 @@ export const buildFaq = () => [
         id: 'confirmar-email',
         q: '¿Por qué tengo que confirmar mi email?',
         a: [
-          `Al crear la cuenta te enviamos un link: ábrelo y toca "Confirmar mi email". Hasta entonces puedes ver el catálogo, pero no pedir ni reservar libros. Así sabemos que la casilla es tuya y podemos responderte.`,
+          `Al crear la cuenta te enviamos un link: ábrelo y toca "Confirmar mi email". Hasta entonces puedes ver el catálogo, pero no solicitar ni reservar libros. Así sabemos que la casilla es tuya y podemos responderte.`,
           `El link vence en ${VERIFY_HOURS} horas. Si no te llegó o venció, toca "Reenviar email" en el aviso de arriba de la página.`,
         ],
         keywords: 'confirmar verificar email correo link registro no llego',

@@ -93,14 +93,14 @@ describe('Confirmar el email', function () {
   });
 
   describe('Qué frena', function () {
-    it('sin confirmar no puede pedir ni reservar, pero un administrador sí puede prestarle', async function () {
+    it('sin confirmar no puede solicitar ni reservar, pero el personal sí puede prestarle', async function () {
       const account = await register();
       const available = await createBook();
       const loaned = await createBook('Ficciones');
       const { user: other } = await loginAs(requester, 'user');
       await booksService.update(loaned._id, { available: false, borrower: other._id });
 
-      const borrow = await requester.post(`/api/loans/${available._id}`).set('Cookie', account.cookie).expect(403);
+      const borrow = await requester.post(`/api/loan-requests/${available._id}`).set('Cookie', account.cookie).expect(403);
       expect(borrow.body.code).to.equal('EMAIL_NOT_VERIFIED');
       expect(borrow.body.error).to.include(account.email);
       await requester.post(`/api/reservations/${loaned._id}`).set('Cookie', account.cookie).expect(403);
@@ -113,7 +113,7 @@ describe('Confirmar el email', function () {
       const { user, cookie } = await loginAs(requester, 'user');
       expect((await userModel.findById(user._id).lean()).emailVerified).to.equal(undefined);
       const book = await createBook();
-      await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie).expect(200);
+      await requester.post(`/api/loan-requests/${book._id}`).set('Cookie', cookie).expect(201);
       const page = await requester.get('/catalogo').set('Cookie', cookie).expect(200);
       expect(page.text).to.not.include('data-verify-alert');
     });
@@ -123,7 +123,7 @@ describe('Confirmar el email', function () {
       await createBook();
       const page = await requester.get('/catalogo').set('Cookie', account.cookie).expect(200);
       expect(page.text).to.include('data-verify-alert').and.include(account.email);
-      expect(page.text).to.match(/data-borrow disabled title="Confirma tu email para pedir libros"/);
+      expect(page.text).to.match(/data-borrow disabled title="Confirma tu email para solicitar libros"/);
       const profile = await requester.get('/perfil').set('Cookie', account.cookie).expect(200);
       expect(profile.text).to.include('Sin confirmar');
     });
@@ -147,7 +147,7 @@ describe('Confirmar el email', function () {
       expect(await emailVerificationModel.countDocuments({ user: account.id })).to.equal(0);
 
       const book = await createBook();
-      await requester.post(`/api/loans/${book._id}`).set('Cookie', account.cookie).expect(200);
+      await requester.post(`/api/loan-requests/${book._id}`).set('Cookie', account.cookie).expect(201);
       await verify(account.token).expect(400);
       const page = await requester.get(`/verificar?token=${account.token}`).expect(200);
       expect(page.text).to.include('El link venció o ya se usó');

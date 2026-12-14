@@ -22,7 +22,11 @@ let sent;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 80));
 
 const createBook = (title = 'Rayuela', author = 'Julio Cortázar') => booksService.create({ title, author, publishedYear: 1963 });
-const borrow = (cookie, book) => requester.post(`/api/loans/${book._id}`).set('Cookie', cookie).expect(200);
+// El préstamo lo registra un ayudante: así no se suma el email de solicitud aprobada a los que se miden.
+const borrow = async (reader, book) => {
+  const staff = await loginAs(requester, 'ayudante');
+  return requester.post(`/api/loans/${reader.user._id}/${book._id}`).set('Cookie', staff.cookie).expect(200);
+};
 const reserve = (cookie, book) => requester.post(`/api/reservations/${book._id}`).set('Cookie', cookie).expect(201);
 const giveBack = async (cookie, book) => {
   const loan = await loansService.getBy({ book: book._id, returned: false });
@@ -55,7 +59,7 @@ describe('Avisos por email', function () {
       const holder = await loginAs(requester, 'user');
       const first = await loginAs(requester, 'user');
       const second = await loginAs(requester, 'user');
-      await borrow(holder.cookie, book);
+      await borrow(holder, book);
       await reserve(first.cookie, book);
       await reserve(second.cookie, book);
 
@@ -65,13 +69,13 @@ describe('Avisos por email', function () {
       expect(sent).to.have.length(1);
       expect(sent[0].to).to.equal(first.user.email);
       expect(sent[0].subject).to.equal('Tu reserva de "Rayuela" está lista · Biblioteca Digital');
-      expect(sent[0].text).to.include('Julio Cortázar').and.include('Pídelo antes del').and.include(`https://biblioteca.example/libros/${book._id}`);
+      expect(sent[0].text).to.include('Julio Cortázar').and.include('Solicítalo antes del').and.include(`https://biblioteca.example/libros/${book._id}`);
     });
 
     it('sin nadie en la lista no avisa a nadie', async function () {
       const book = await createBook();
       const holder = await loginAs(requester, 'user');
-      await borrow(holder.cookie, book);
+      await borrow(holder, book);
       await giveBack(holder.cookie, book);
       await settle();
       expect(sent).to.have.length(0);
@@ -82,7 +86,7 @@ describe('Avisos por email', function () {
       const first = await loginAs(requester, 'user');
       const second = await loginAs(requester, 'user');
       const holder = await loginAs(requester, 'user');
-      await borrow(holder.cookie, book);
+      await borrow(holder, book);
       await reserve(first.cookie, book);
       await reserve(second.cookie, book);
       await giveBack(holder.cookie, book);
@@ -106,7 +110,7 @@ describe('Avisos por email', function () {
       const holder = await loginAs(requester, 'user');
       const first = await loginAs(requester, 'user');
       const second = await loginAs(requester, 'user');
-      await borrow(holder.cookie, book);
+      await borrow(holder, book);
       await reserve(first.cookie, book);
       await reserve(second.cookie, book);
       await giveBack(holder.cookie, book);
@@ -127,7 +131,7 @@ describe('Avisos por email', function () {
         const book = await createBook();
         const holder = await loginAs(requester, 'user');
         const first = await loginAs(requester, 'user');
-        await borrow(holder.cookie, book);
+        await borrow(holder, book);
         await reserve(first.cookie, book);
         await giveBack(holder.cookie, book);
         await settle();
@@ -143,7 +147,7 @@ describe('Avisos por email', function () {
       const book = await createBook('<img src=x onerror=alert(1)>', 'Autora');
       const holder = await loginAs(requester, 'user');
       const first = await loginAs(requester, 'user');
-      await borrow(holder.cookie, book);
+      await borrow(holder, book);
       await reserve(first.cookie, book);
       await giveBack(holder.cookie, book);
       await settle();

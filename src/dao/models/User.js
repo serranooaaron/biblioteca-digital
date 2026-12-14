@@ -26,7 +26,8 @@ const schema = new mongoose.Schema({
     },
     role: {
         type:String,
-        enum: ['user', 'admin'],
+        // Ver src/utils/roles.js: lector, ayudante de biblioteca, administrador y admin dev.
+        enum: ['user', 'ayudante', 'admin', 'dev'],
         default:'user'
     },
     // Versión de las sesiones: cada token guarda la que había al iniciar sesión.

@@ -2,8 +2,10 @@ import mongoose from 'mongoose';
 import BookDTO from '../dto/Book.dto.js';
 import { booksService, loansService, reservationsService, usersService } from '../services/index.js';
 import loanModel from '../dao/models/Loan.js';
-import { MAX_ACTIVE_LOANS, MAX_RENEWALS, dueDateFrom, loanStatus, renewalBlock, renewedDueDate } from '../utils/loans.js';
+import { MAX_ACTIVE_LOANS, MAX_RENEWALS, loanStatus, renewalBlock, renewedDueDate } from '../utils/loans.js';
 import { assignHold, isHeld, isHeldFor, releaseExpiredHolds } from '../utils/reservations.js';
+import { expireLoanRequests, pendingRequestsOf, startLoan } from '../utils/loanRequests.js';
+import { isStaff } from '../utils/roles.js';
 
 const USER_FIELDS = 'first_name last_name email';
 const BOOK_FIELDS = 'title author publishedYear cover';
@@ -17,8 +19,9 @@ const toPublicLoan = (loan) => {
   };
 };
 
+// El dueño del préstamo o el personal de la biblioteca (ayudante, administrador, admin dev).
 const isOwnerOrAdmin = (req, loan) =>
-  req.user.role === 'admin' || String(loan.user?._id ?? loan.user) === req.user.id;
+  isStaff(req.user.role) || String(loan.user?._id ?? loan.user) === req.user.id;
 
 // Todos los préstamos (solo administradores). ?active=true muestra solo los no devueltos
 // y ?overdue=true solo los vencidos.
@@ -57,24 +60,22 @@ const lendBook = async (res, uid, bid) => {
   if (isHeld(book) && !isHeldFor(book, user._id)) {
     return res.status(409).send({ status: 'error', error: 'Este libro está reservado para otro lector' });
   }
-  if (user.books.length >= MAX_ACTIVE_LOANS) {
+  // Las solicitudes que esperan el OK también cuentan para el tope.
+  const pending = await pendingRequestsOf(user._id);
+  if (user.books.length + pending.length >= MAX_ACTIVE_LOANS) {
     return res.status(400).send({ status: 'error', error: `Puedes tener hasta ${MAX_ACTIVE_LOANS} libros prestados a la vez` });
   }
 
-  user.books.push(book._id);
-  await usersService.update(user._id, { books: user.books });
-  await booksService.update(book._id, { available: false, borrower: user._id, heldFor: null, heldUntil: null });
-  // Quien retira el libro sale de su lista de espera.
-  await reservationsService.deleteMany({ book: book._id, user: user._id });
-  const loan = await loansService.create({ user: user._id, book: book._id, dueDate: dueDateFrom() });
+  const loan = await startLoan({ user, book });
   res.send({ status: 'success', message: 'Book loaned', payload: loan._id });
 };
 
-// Un usuario pide un libro para sí mismo.
-const borrowBook = (req, res) => lendBook(res, req.user.id, req.params.bid);
-
-// Un administrador registra un préstamo a nombre de cualquier usuario.
-const createLoan = (req, res) => lendBook(res, req.params.uid, req.params.bid);
+// El personal de la biblioteca registra un préstamo a nombre de un lector (por ejemplo, en el
+// mostrador). Los lectores no se prestan libros solos: los solicitan (ver loanRequests).
+const createLoan = async (req, res) => {
+  await expireLoanRequests();
+  return lendBook(res, req.params.uid, req.params.bid);
+};
 
 const returnLoan = async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.lid)) return res.status(404).send({ status: 'error', error: 'Loan not found' });
@@ -120,4 +121,4 @@ const renewLoan = async (req, res) => {
   res.send({ status: 'success', message: 'Loan renewed', payload: toPublicLoan(renewed) });
 };
 
-export default { borrowBook, createLoan, getAllLoans, getLoan, getMyLoans, renewLoan, returnLoan };
+export default { createLoan, getAllLoans, getLoan, getMyLoans, renewLoan, returnLoan };

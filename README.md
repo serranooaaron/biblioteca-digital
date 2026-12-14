@@ -21,17 +21,16 @@ Parte de la entrega final de Programación Backend III (Coderhouse, comisión 86
 
 **Lectores**
 - Catálogo con búsqueda por título o autor, filtro por disponibilidad y orden
-- Pedir un libro con un clic (hasta 3 préstamos activos)
-- Cada préstamo dura 14 días, con aviso cuando está por vencer y cuando ya venció
+- Solicitar un libro desde su tarjeta, su página o la tapa (hasta 3 libros a la vez, contando las solicitudes). El libro queda apartado hasta que la biblioteca responde; si nadie lo hace en 3 días, la solicitud vence. El lector recibe la respuesta por email
+- Cada préstamo dura 14 días y se puede renovar una vez si nadie lo reservó, con aviso cuando está por vencer y cuando ya venció
 - “Mis préstamos”: libros en su poder ordenados por vencimiento, devolución e historial
 - Reservas: si un libro está prestado, el lector se anota en la lista de espera (hasta 3 reservas). Al devolverse queda apartado 3 días para el primero de la lista, con un aviso en todas las páginas
 - Página de cada libro con reseñas de 1 a 5 estrellas, solo de quienes lo tuvieron prestado
 
-**Administradores** (`/admin`)
-- Libros: alta con portada opcional, edición y borrado; muestra los apartados y cuántos lectores esperan cada uno
-- Moderación de reseñas
-- Préstamos activos: vencimientos, registrar un préstamo a nombre de un lector y su devolución
-- Usuarios: cambiar rol y borrar cuentas
+**Personal de la biblioteca** (`/admin`), según el rol:
+- **Ayudante de biblioteca:** solicitudes (aprobar o rechazar con un motivo) y préstamos activos (vencimientos, registrar un préstamo a nombre de un lector y su devolución)
+- **Administrador:** además, libros (alta con portada opcional, edición y borrado, apartados y lista de espera), moderación de reseñas, mensajes de contacto y dar o quitar el rol Ayudante
+- **Admin dev:** además, gestión de usuarios: dar o quitar cualquier rol (es el único que nombra administradores) y borrar cuentas
 
 Los libros sin portada se muestran con una tapa generada a partir del título.
 
@@ -39,7 +38,7 @@ Los libros sin portada se muestran con una tapa generada a partir del título.
 
 - Contraseñas con bcrypt, mínimo 8 caracteres; los usuarios se devuelven siempre sin contraseña
 - Sesión con JWT en cookie `httpOnly` + `SameSite=Lax` (`Secure` en producción)
-- Rutas protegidas por rol: usuarios solo para admin; libros: lectura pública, escritura admin
+- Rutas protegidas por rol (lector, ayudante, administrador, admin dev): libros con lectura pública y escritura de administradores; solicitudes y préstamos de terceros para el personal; borrar cuentas y dar el rol Administrador, solo el admin dev
 - Cada lector solo ve y devuelve sus propios préstamos
 - Portadas: solo JPG/PNG/WEBP de hasta 2 MB, con nombre generado por el servidor
 - Búsquedas con texto escapado en `$regex` (evita ReDoS)
@@ -56,7 +55,7 @@ Los libros sin portada se muestran con una tapa generada a partir del título.
 npm install
 ```
 
-**Sin base de datos (recomendado para probar):** levanta MongoDB en memoria con el catálogo, dos cuentas de prueba y préstamos de ejemplo en cada estado (las contraseñas se generan en cada arranque y aparecen en la consola). Los datos se borran al cerrar.
+**Sin base de datos (recomendado para probar):** levanta MongoDB en memoria con el catálogo, una cuenta de prueba por rol, préstamos de ejemplo en cada estado y una solicitud esperando respuesta (las contraseñas se generan en cada arranque y aparecen en la consola). Los datos se borran al cerrar.
 
 ```bash
 npm run dev:memory
@@ -81,7 +80,7 @@ La app queda en http://localhost:8081 y la documentación de la API en http://lo
 | `MONGO_URL` | Cadena de conexión de MongoDB; puede ser la que copia Atlas, sin nombre de base |
 | `DB_NAME` | Opcional: nombre de la base (por defecto `biblioteca-digital`). Así varias apps pueden compartir el mismo clúster sin mezclar datos |
 | `JWT_SECRET` | Clave larga y aleatoria para firmar los tokens (obligatoria) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Opcional: cuenta administradora que crea `npm run seed` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Opcional: cuenta del admin dev que crea `npm run seed` |
 | `PORT` | Puerto (por defecto 8081) |
 | `NODE_ENV` | `production` activa la cookie `Secure` y HSTS |
 | `TRUST_PROXY` | Saltos de proxy delante de la app (en Render, `1`) para que el límite de intentos vea la IP real |
@@ -125,7 +124,7 @@ A tener en cuenta:
 | `/libros/:bid` | Página del libro con reseñas, pedido y reserva |
 | `/mis-prestamos` | Préstamos y reservas del lector (requiere sesión) |
 | `/login`, `/register` | Ingreso y registro |
-| `/admin` | Panel de libros, préstamos y usuarios (solo administradores) |
+| `/admin` | Panel de solicitudes, préstamos, libros, usuarios y mensajes (las pestañas dependen del rol) |
 
 ## API
 
@@ -136,11 +135,14 @@ A tener en cuenta:
 | `GET` | `/api/books` (`?q=`, `?available=`) | Público |
 | `POST` `PUT` `DELETE` | `/api/books`, `/api/books/withcover`, `/api/books/:bid` | Administrador |
 | `GET` | `/api/loans/mine` | Con sesión |
-| `POST` | `/api/loans/:bid` (pedir para uno mismo) | Con sesión |
-| `PUT` | `/api/loans/:lid/return` | Dueño o administrador |
-| `GET` | `/api/loans/:lid` | Dueño o administrador |
-| `GET` | `/api/loans` (`?active=`, `?overdue=`) · `POST /api/loans/:uid/:bid` | Administrador |
-| `GET` `PUT` `DELETE` | `/api/users`, `/api/users/:uid` | Administrador |
+| `POST` | `/api/loan-requests/:bid` (solicitar un libro) | Con sesión y email confirmado |
+| `GET` · `DELETE` | `/api/loan-requests/mine` · `/api/loan-requests/book/:bid` (cancelar) | Con sesión |
+| `GET` · `PUT` | `/api/loan-requests` · `/api/loan-requests/:rid/approve` · `/:rid/reject` | Personal |
+| `PUT` | `/api/loans/:lid/return` · `/api/loans/:lid/renew` | Dueño o personal |
+| `GET` | `/api/loans/:lid` | Dueño o personal |
+| `GET` | `/api/loans` (`?active=`, `?overdue=`) · `POST /api/loans/:uid/:bid` | Personal |
+| `GET` `PUT` | `/api/users`, `/api/users/:uid` | Administrador (roles lector/ayudante) · admin dev (todos) |
+| `DELETE` | `/api/users/:uid` | Admin dev |
 | `GET` | `/api/books/:bid/reviews` (`?page=`, `?limit=`) | Público |
 | `PUT` `DELETE` | `/api/books/:bid/reviews`, `/api/books/:bid/reviews/:rid` | Lector que lo tuvo prestado · autor o administrador |
 | `GET` | `/api/reservations/mine` | Con sesión |

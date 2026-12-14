@@ -1,17 +1,17 @@
 {{!-- Acción rápida sobre la tapa del catálogo, solo con mouse: repite el botón principal de la
 tarjeta (bookActions) cuando se puede usar. Va oculta para lectores de pantalla y fuera del orden
 del teclado porque el botón de la tarjeta hace lo mismo. --}}
-{{#unless mine}}
+{{#unless (or mine requestedByMe)}}
   {{#if canBorrow}}
     {{#if @root.user}}
       {{#unless @root.needsVerification}}{{#unless (eq @root.loansLeft 0)}}
         <div class="cover-action" data-book-actions data-book-id="{{_id}}" data-book-title="{{title}}" aria-hidden="true">
-          <button class="btn btn--sm btn--primary cover-action__btn" type="button" tabindex="-1" data-borrow>Pedir prestado</button>
+          <button class="btn btn--sm btn--primary cover-action__btn" type="button" tabindex="-1" data-borrow>Solicitar préstamo</button>
         </div>
       {{/unless}}{{/unless}}
     {{else}}
       <div class="cover-action" aria-hidden="true">
-        <a class="btn btn--sm btn--primary cover-action__btn" href="/login?next={{@root.loginNext}}" tabindex="-1">Pedir prestado</a>
+        <a class="btn btn--sm btn--primary cover-action__btn" href="/login?next={{@root.loginNext}}" tabindex="-1">Solicitar préstamo</a>
       </div>
     {{/if}}
   {{else}}

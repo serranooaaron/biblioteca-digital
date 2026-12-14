@@ -236,7 +236,7 @@ describe('Datos de los libros', function () {
 
       const anonymous = await requester.get('/catalogo').expect(200);
       expect(anonymous.text).to.include(`<a class="book-card__cover-link" href="/libros/${free._id}" tabindex="-1" aria-hidden="true">`);
-      expect(anonymous.text).to.match(/cover-action__btn" href="\/login\?next=[^"]*" tabindex="-1">Pedir prestado</);
+      expect(anonymous.text).to.match(/cover-action__btn" href="\/login\?next=[^"]*" tabindex="-1">Solicitar préstamo</);
 
       const { cookie } = await loginAs(requester, 'user');
       const reader = await requester.get('/catalogo').set('Cookie', cookie).expect(200);
@@ -246,7 +246,7 @@ describe('Datos de los libros', function () {
       // Fuera del teclado y de los lectores de pantalla: el botón de la tarjeta hace lo mismo.
       expect(reader.text).to.match(/class="cover-action"[^>]*aria-hidden="true"/);
 
-      await requester.post(`/api/loans/${free._id}`).set('Cookie', cookie).expect(200);
+      await requester.post(`/api/loan-requests/${free._id}`).set('Cookie', cookie).expect(201);
       const mine = await requester.get('/catalogo').set('Cookie', cookie).expect(200);
       expect(mine.text).to.not.include(`data-book-id="${free._id}" data-book-title="Rayuela" aria-hidden="true"`);
     });

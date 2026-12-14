@@ -12,6 +12,7 @@ import booksRouter from './routes/books.router.js';
 import chatRouter from './routes/chat.router.js';
 import contactRouter from './routes/contact.router.js';
 import loansRouter from './routes/loans.router.js';
+import loanRequestsRouter from './routes/loanRequests.router.js';
 import reservationsRouter from './routes/reservations.router.js';
 import sessionsRouter from './routes/sessions.router.js';
 import viewsRouter from './routes/views.router.js';
@@ -21,6 +22,7 @@ import securityHeaders from './middlewares/securityHeaders.js';
 import { getJwtSecret } from './utils/auth.js';
 import { dbOptions } from './utils/db.js';
 import { sendDueReminders } from './utils/loanReminders.js';
+import { expireLoanRequests } from './utils/loanRequests.js';
 import __dirname from './utils/index.js';
 
 dotenv.config({ quiet: true });
@@ -74,6 +76,7 @@ app.use('/api/chat', chatRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/books', booksRouter);
 app.use('/api/loans', loansRouter);
+app.use('/api/loan-requests', loanRequestsRouter);
 app.use('/api/reservations', reservationsRouter);
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/contact', contactRouter);
@@ -114,7 +117,11 @@ if (!isTest) {
 
   // Recordatorios de devolución: apenas se conecta la base y después cada hora.
   // unref: el temporizador no impide apagar el proceso.
-  const remind = () => sendDueReminders().catch((error) => console.error(`Recordatorios de préstamos: ${error.message}`));
+  // Las solicitudes de préstamo sin respuesta vencen en el mismo ciclo (y también al abrir cualquier página).
+  const remind = () => {
+    sendDueReminders().catch((error) => console.error(`Recordatorios de préstamos: ${error.message}`));
+    expireLoanRequests().catch((error) => console.error(`Vencimiento de solicitudes: ${error.message}`));
+  };
   connected.then(() => {
     remind();
     setInterval(remind, 60 * 60 * 1000).unref();

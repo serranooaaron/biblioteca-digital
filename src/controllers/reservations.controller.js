@@ -36,6 +36,9 @@ const reserveBook = async (req, res) => {
   if (String(book.borrower) === req.user.id && !book.available) {
     return res.status(400).send({ status: 'error', error: 'Ya tienes este libro prestado' });
   }
+  if (String(book.requestedBy) === req.user.id && !book.available) {
+    return res.status(400).send({ status: 'error', error: 'Ya solicitaste este libro: espera el OK de la biblioteca' });
+  }
   if (book.available && (!isHeld(book) || isHeldFor(book, req.user.id))) {
     return res.status(400).send({ status: 'error', error: 'El libro está disponible: puedes pedirlo ahora' });
   }

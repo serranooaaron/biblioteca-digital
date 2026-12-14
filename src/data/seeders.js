@@ -3,6 +3,7 @@ import loanModel from '../dao/models/Loan.js';
 import userModel from '../dao/models/User.js';
 import reviewModel from '../dao/models/Review.js';
 import reservationModel from '../dao/models/Reservation.js';
+import loanRequestModel from '../dao/models/LoanRequest.js';
 import books from './books.js';
 import { createHash } from '../utils/index.js';
 
@@ -60,6 +61,17 @@ export const seedReservation = async ({ user, title }) => {
   const book = await bookModel.findOne({ title });
   if (!book) return;
   await reservationModel.updateOne({ book: book._id, user: user._id }, { $setOnInsert: { book: book._id, user: user._id } }, { upsert: true });
+};
+
+// Solicitud de préstamo pendiente de ejemplo: el libro queda apartado para el lector.
+export const seedLoanRequest = async ({ user, title, daysLeft = 2 }) => {
+  const book = await bookModel.findOne({ title, available: true });
+  if (!book) return;
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + daysLeft);
+  expiresAt.setHours(23, 59, 59, 999);
+  await bookModel.updateOne({ _id: book._id }, { $set: { available: false, requestedBy: user._id, heldFor: null, heldUntil: null } });
+  await loanRequestModel.create({ user: user._id, book: book._id, expiresAt });
 };
 
 // Crea un usuario si todavía no existe ese email.

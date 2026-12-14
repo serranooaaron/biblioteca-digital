@@ -5,7 +5,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../src/app.js';
 import { booksService, reservationsService } from '../src/services/index.js';
 import { loginLimiter } from '../src/utils/loginLimiter.js';
-import { loginAs } from './helpers/auth.js';
+import { borrowAs, loginAs } from './helpers/auth.js';
 
 const { expect } = chai;
 const requester = supertest(app);
@@ -24,7 +24,8 @@ describe('Reservas y lista de espera', function () {
 
   const createBook = (title = 'Rayuela') => booksService.create({ title, author: 'Julio Cortázar', publishedYear: 1963 });
   const as = (reader) => ({
-    borrow: (book) => requester.post(`/api/loans/${book._id}`).set('Cookie', reader.cookie),
+    // Solicitud aprobada por un ayudante: 200 si se prestó, o el error de la solicitud.
+    borrow: (book) => borrowAs(requester, reader, book._id),
     reserve: (book) => requester.post(`/api/reservations/${book._id}`).set('Cookie', reader.cookie),
     cancel: (book) => requester.delete(`/api/reservations/${book._id}`).set('Cookie', reader.cookie),
     mine: () => requester.get('/api/reservations/mine').set('Cookie', reader.cookie),
@@ -173,7 +174,8 @@ describe('Reservas y lista de espera', function () {
 
   it('borrar un libro o un usuario limpia sus reservas', async function () {
     const { book, holder, first, second } = await loanedBook();
-    const { cookie: adminCookie } = await loginAs(requester, 'admin');
+    // Borrar cuentas es del admin dev; borrar libros, de cualquier administrador.
+    const { cookie: adminCookie } = await loginAs(requester, 'dev');
     await as(first).reserve(book);
     await as(second).reserve(book);
     await as(holder).returnBook();

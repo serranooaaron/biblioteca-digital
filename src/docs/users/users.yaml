@@ -60,7 +60,7 @@ paths:
     put:
       tags:
         - Users
-      summary: Actualizar un usuario
+      summary: Actualizar un usuario (rol entre lector y ayudante para administradores; cualquier rol y los nombres, solo el admin dev)
       description: Actualiza los campos permitidos de un usuario por id.
       parameters:
         - in: path
@@ -104,7 +104,7 @@ paths:
     delete:
       tags:
         - Users
-      summary: Eliminar un usuario
+      summary: Eliminar un usuario (solo el admin dev)
       description: Elimina un usuario según su id.
       parameters:
         - in: path
@@ -158,7 +158,8 @@ components:
           description: Password hasheado del usuario.
         role:
           type: string
-          description: Rol del usuario.
+          enum: [user, ayudante, admin, dev]
+          description: 'Rol: lector, ayudante de biblioteca, administrador o admin dev.'
           default: user
         books:
           type: array

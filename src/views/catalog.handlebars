@@ -5,9 +5,9 @@
     <p>
       {{books.length}} {{plural books.length "libro" "libros"}}{{#if q}} para “{{q}}”{{/if}}.
       {{#if user}}
-        {{#if (eq loansLeft 0)}}Ya tienes {{@root.maxLoans}} libros prestados: devuelve uno para pedir otro.{{else}}Puedes pedir {{loansLeft}} {{plural loansLeft "libro más" "libros más"}}.{{/if}}
+        {{#if (eq loansLeft 0)}}Ya tienes {{@root.maxLoans}} libros prestados o solicitados: devuelve uno para solicitar otro.{{else}}Puedes solicitar {{loansLeft}} {{plural loansLeft "libro más" "libros más"}}.{{/if}}
       {{else}}
-        <a class="link" href="/login?next={{loginNext}}">Ingresa</a> para pedir o reservar libros.
+        <a class="link" href="/login?next={{loginNext}}">Ingresa</a> para solicitar o reservar libros.
       {{/if}}
     </p>
   </header>
@@ -50,7 +50,7 @@
       <article class="book-card">
         {{!-- La tapa lleva al libro, como el título. Para teclado y lectores de pantalla ya está el
         link del título: este no suma una parada más. Al pasar el mouse, la tapa ofrece la misma
-        acción que el botón de abajo (pedir o reservar), que sigue siendo el que se usa al tocar. --}}
+        acción que el botón de abajo (solicitar o reservar), que sigue siendo el que se usa al tocar. --}}
         <div class="book-card__cover">
           <a class="book-card__cover-link" href="/libros/{{_id}}" tabindex="-1" aria-hidden="true">{{> cover}}</a>
           {{> coverAction}}

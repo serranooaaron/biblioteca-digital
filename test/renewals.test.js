@@ -6,7 +6,7 @@ import app from '../src/app.js';
 import loanModel from '../src/dao/models/Loan.js';
 import { booksService, reservationsService } from '../src/services/index.js';
 import { LOAN_DAYS, dueDateFrom, renewalBlock } from '../src/utils/loans.js';
-import { loginAs } from './helpers/auth.js';
+import { borrowAs, loginAs } from './helpers/auth.js';
 
 const { expect } = chai;
 const requester = supertest(app);
@@ -27,7 +27,7 @@ describe('Renovar un préstamo', function () {
   const borrow = async (title = 'Rayuela') => {
     const reader = await loginAs(requester, 'user');
     const book = await booksService.create({ title, author: 'Julio Cortázar', publishedYear: 1963 });
-    const { body } = await requester.post(`/api/loans/${book._id}`).set('Cookie', reader.cookie).expect(200);
+    const { body } = await borrowAs(requester, reader, book._id);
     const loan = await loanModel.findById(body.payload).lean();
     return { reader, book, loan };
   };

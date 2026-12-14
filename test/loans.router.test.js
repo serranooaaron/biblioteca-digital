@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../src/app.js';
 import { usersService, booksService, loansService } from '../src/services/index.js';
-import { loginAs } from './helpers/auth.js';
+import { borrowAs, loginAs } from './helpers/auth.js';
 
 const { expect } = chai;
 const requester = supertest(app);
@@ -53,45 +53,52 @@ describe('Loans router integration tests', function () {
     expect(missing.status).to.equal(404);
   });
 
-  it('POST /api/loans/:bid lets a reader borrow a book for themselves', async function () {
-    const { user, cookie } = await loginAs(requester, 'user');
+  it('un lector no se presta un libro solo: lo solicita y el personal lo aprueba', async function () {
+    const reader = await loginAs(requester, 'user');
     const book = await createBook();
-    const response = await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
+    const direct = await requester.post(`/api/loans/${book._id}`).set('Cookie', reader.cookie);
+    expect(direct.status).to.equal(404);
+    expect((await booksService.getBy({ _id: book._id })).available).to.equal(true);
+
+    const response = await borrowAs(requester, reader, book._id);
     const updatedBook = await booksService.getBy({ _id: book._id });
-    const updatedUser = await usersService.getUserById(user._id);
+    const updatedUser = await usersService.getUserById(reader.user._id);
     expect(response.status).to.equal(200);
-    expect(response.body.message).to.equal('Book loaned');
     expect(updatedBook.available).to.equal(false);
+    expect(String(updatedBook.borrower)).to.equal(String(reader.user._id));
     expect(updatedUser.books).to.have.length(1);
   });
 
-  it('POST /api/loans/:uid/:bid creates a loan for any user (admin only)', async function () {
-    const { cookie: adminCookie } = await loginAs(requester, 'admin');
+  it('POST /api/loans/:uid/:bid registra un préstamo a nombre de un lector (solo el personal)', async function () {
     const { user, cookie: userCookie } = await loginAs(requester, 'user');
     const book = await createBook();
+    const other = await createBook('Otro libro');
     const asUser = await requester.post(`/api/loans/${user._id}/${book._id}`).set('Cookie', userCookie);
-    const asAdmin = await requester.post(`/api/loans/${user._id}/${book._id}`).set('Cookie', adminCookie);
     expect(asUser.status).to.equal(403);
-    expect(asAdmin.status).to.equal(200);
+    for (const [role, target] of [['ayudante', book], ['admin', other]]) {
+      const { cookie } = await loginAs(requester, role);
+      const response = await requester.post(`/api/loans/${user._id}/${target._id}`).set('Cookie', cookie);
+      expect(response.status, role).to.equal(200);
+    }
   });
 
   it('rejects a second loan of the same book', async function () {
-    const { cookie } = await loginAs(requester, 'user');
+    const reader = await loginAs(requester, 'user');
     const book = await createBook();
-    await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
-    const response = await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
+    await borrowAs(requester, reader, book._id);
+    const response = await requester.post(`/api/loan-requests/${book._id}`).set('Cookie', reader.cookie);
     expect(response.status).to.equal(400);
-    expect(response.body.error).to.equal('Book is already loaned');
+    expect(response.body.error).to.include('no está disponible');
   });
 
   it('limits active loans per reader', async function () {
-    const { cookie } = await loginAs(requester, 'user');
+    const reader = await loginAs(requester, 'user');
     for (let i = 0; i < 3; i++) {
       const book = await createBook(`Libro ${i}`);
-      await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
+      await borrowAs(requester, reader, book._id);
     }
     const extra = await createBook('Libro extra');
-    const response = await requester.post(`/api/loans/${extra._id}`).set('Cookie', cookie);
+    const response = await requester.post(`/api/loan-requests/${extra._id}`).set('Cookie', reader.cookie);
     expect(response.status).to.equal(400);
   });
 
@@ -99,9 +106,10 @@ describe('Loans router integration tests', function () {
     const daysFromNow = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
     it('un préstamo nuevo vence en 14 días, al terminar el día', async function () {
-      const { cookie } = await loginAs(requester, 'user');
+      const reader = await loginAs(requester, 'user');
+      const { cookie } = reader;
       const book = await createBook();
-      await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
+      await borrowAs(requester, reader, book._id);
 
       const [loan] = (await requester.get('/api/loans/mine').set('Cookie', cookie)).body.payload;
 
@@ -185,20 +193,22 @@ describe('Loans router integration tests', function () {
   });
 
   it('does not delete a user who still has borrowed books', async function () {
-    const { cookie: adminCookie } = await loginAs(requester, 'admin');
-    const { user, cookie } = await loginAs(requester, 'user');
+    const { cookie: adminCookie } = await loginAs(requester, 'dev');
+    const reader = await loginAs(requester, 'user');
+    const { user } = reader;
     const book = await createBook();
-    await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
+    await borrowAs(requester, reader, book._id);
     const response = await requester.delete(`/api/users/${user._id}`).set('Cookie', adminCookie);
     expect(response.status).to.equal(409);
     expect(await usersService.getUserById(user._id)).to.not.equal(null);
   });
 
   it('PUT /api/loans/:lid/return gives the book back', async function () {
-    const { user, cookie } = await loginAs(requester, 'user');
+    const reader = await loginAs(requester, 'user');
+    const { user, cookie } = reader;
     const { cookie: otherCookie } = await loginAs(requester, 'user');
     const book = await createBook();
-    await requester.post(`/api/loans/${book._id}`).set('Cookie', cookie);
+    await borrowAs(requester, reader, book._id);
     const [loan] = (await requester.get('/api/loans/mine').set('Cookie', cookie)).body.payload;
 
     const byOther = await requester.put(`/api/loans/${loan._id}/return`).set('Cookie', otherCookie);
