@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import BookDTO from '../dto/Book.dto.js';
 import { booksService, loansService, reservationsService, usersService } from '../services/index.js';
-import { MAX_ACTIVE_LOANS, dueDateFrom, loanStatus } from '../utils/loans.js';
+import loanModel from '../dao/models/Loan.js';
+import { MAX_ACTIVE_LOANS, MAX_RENEWALS, dueDateFrom, loanStatus, renewalBlock, renewedDueDate } from '../utils/loans.js';
 import { assignHold, isHeld, isHeldFor, releaseExpiredHolds } from '../utils/reservations.js';
 
 const USER_FIELDS = 'first_name last_name email';
@@ -94,4 +95,29 @@ const returnLoan = async (req, res) => {
   res.send({ status: 'success', message: 'Book returned' });
 };
 
-export default { borrowBook, createLoan, getAllLoans, getLoan, getMyLoans, returnLoan };
+// Renovar: LOAN_DAYS días más desde el vencimiento actual, una vez por préstamo, si no está
+// vencido y nadie reservó el libro. El cambio es condicional: dos pedidos a la vez renuevan una
+// sola vez. El recordatorio vuelve a salir antes del vencimiento nuevo.
+const renewLoan = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.lid)) return res.status(404).send({ status: 'error', error: 'Loan not found' });
+  const loan = await loansService.getBy({ _id: req.params.lid });
+  if (!loan) return res.status(404).send({ status: 'error', error: 'Loan not found' });
+  if (!isOwnerOrAdmin(req, loan)) return res.status(403).send({ status: 'error', error: 'Este préstamo no te pertenece' });
+
+  const waiting = await reservationsService.getAll({ book: loan.book }).countDocuments();
+  const blocked = renewalBlock(loan, { waiting });
+  if (blocked) return res.status(loan.returned ? 400 : 409).send({ status: 'error', error: blocked });
+
+  const dueDate = renewedDueDate(loan);
+  const renewed = await loanModel.findOneAndUpdate(
+    // Operador puesto por el servidor: se marca como confiable para sanitizeFilter. $not también
+    // acepta los préstamos viejos, que no tienen el campo renewals.
+    { _id: loan._id, returned: false, renewals: mongoose.trusted({ $not: { $gte: MAX_RENEWALS } }) },
+    { $set: { dueDate, renewedAt: new Date(), reminderSentAt: null }, $inc: { renewals: 1 } },
+    { returnDocument: 'after' },
+  );
+  if (!renewed) return res.status(409).send({ status: 'error', error: 'Ya renovaste este préstamo: cuando termines, devuélvelo' });
+  res.send({ status: 'success', message: 'Loan renewed', payload: toPublicLoan(renewed) });
+};
+
+export default { borrowBook, createLoan, getAllLoans, getLoan, getMyLoans, renewLoan, returnLoan };

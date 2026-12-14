@@ -1,7 +1,7 @@
 // Preguntas frecuentes de la biblioteca. Las cifras (días de préstamo, libros a la vez,
 // reservas, plazos) salen de las mismas constantes que usa el sistema: si una regla cambia,
 // la respuesta cambia con ella y nunca lo contradice. La usa la página /ayuda.
-import { LOAN_DAYS, MAX_ACTIVE_LOANS } from '../utils/loans.js';
+import { LOAN_DAYS, MAX_ACTIVE_LOANS, MAX_RENEWALS } from '../utils/loans.js';
 import { HOLD_DAYS, MAX_RESERVATIONS } from '../utils/reservations.js';
 import { COMMENT_MAX } from '../dao/models/Review.js';
 import { RESET_MINUTES } from '../utils/passwordReset.js';
@@ -45,6 +45,15 @@ export const buildFaq = () => [
           `Te enviamos un recordatorio por email cuando faltan ${days(REMINDER_DAYS)} o menos para el vencimiento.`,
         ],
         keywords: 'plazo vencimiento fecha devolucion dias',
+      },
+      {
+        id: 'renovar',
+        q: '¿Puedo renovar un préstamo?',
+        a: [
+          `Sí, ${MAX_RENEWALS === 1 ? 'una vez' : `${MAX_RENEWALS} veces`} por préstamo: en "Mis préstamos" toca "Renovar" y el préstamo suma ${days(LOAN_DAYS)} más desde la fecha en que vencía.`,
+          'No se puede renovar si el préstamo ya está vencido o si otro lector reservó el libro: en ese caso "Mis préstamos" te dice por qué.',
+        ],
+        keywords: 'renovar renovacion extender prorrogar mas tiempo plazo',
       },
       {
         id: 'devolver',

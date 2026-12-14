@@ -62,6 +62,20 @@ paths:
         '400': { description: El libro ya había sido devuelto. }
         '403': { description: El préstamo es de otro usuario. }
         '404': { description: Préstamo no encontrado. }
+  /api/loans/{lid}/renew:
+    put:
+      tags: [Loans]
+      summary: Renovar un préstamo (dueño del préstamo o administrador)
+      description: Suma 14 días desde el vencimiento actual. Una vez por préstamo, si no está vencido y nadie reservó el libro.
+      parameters:
+        - { in: path, name: lid, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Préstamo renovado; devuelve el préstamo con el vencimiento nuevo. }
+        '400': { description: El libro ya había sido devuelto. }
+        '401': { description: Sin sesión. }
+        '403': { description: El préstamo es de otro usuario. }
+        '404': { description: Préstamo no encontrado. }
+        '409': { description: Ya se renovó, está vencido o hay lectores esperando el libro. }
 components:
   schemas:
     Loan:
@@ -77,5 +91,7 @@ components:
         overdueDays: { type: integer }
         dueToday: { type: boolean }
         dueSoon: { type: boolean, description: Faltan 3 días o menos }
+        renewals: { type: integer, description: Renovaciones hechas (como mucho 1) }
+        renewedAt: { type: string, format: date-time }
         returnedAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }

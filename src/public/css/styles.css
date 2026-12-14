@@ -457,6 +457,7 @@ h1, h2 { text-wrap: balance; }
 .loan__author { color: var(--muted); }
 .loan__meta { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
 .loan__due { margin-top: 6px; }
+.loan__renew { color: var(--muted); font-size: 0.85rem; margin-top: 6px; overflow-wrap: anywhere; }
 .loan--overdue { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 4%, transparent); }
 .loan--ready { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 5%, transparent); }
 .loan__info h3 a:hover { color: var(--accent); }

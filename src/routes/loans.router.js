@@ -13,5 +13,6 @@ router.get('/:lid', asyncHandler(loansController.getLoan));
 router.post('/:bid', requireVerifiedEmail, asyncHandler(loansController.borrowBook));
 router.post('/:uid/:bid', requireAdmin, asyncHandler(loansController.createLoan));
 router.put('/:lid/return', asyncHandler(loansController.returnLoan));
+router.put('/:lid/renew', asyncHandler(loansController.renewLoan));
 
 export default router;
