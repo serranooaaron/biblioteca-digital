@@ -5,6 +5,59 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Emails con el formato de la biblioteca (15/12/2026)
+
+### Qué cambió
+
+- Los nueve emails de la biblioteca salen con la identidad del sitio:
+  - para los lectores: confirmar el email, crear una contraseña nueva, reserva lista, préstamo por vencer, préstamo vencido y la respuesta a una solicitud (aprobada, rechazada o vencida);
+  - para el personal: el aviso de un mensaje nuevo del formulario de contacto.
+- Cada uno tiene la franja en tinta con "Biblioteca *Digital*" en serif (el "Digital" en dorado), una línea dorada, una etiqueta de estado con color ("Reserva lista", "Vence pronto", "Préstamo vencido", "Solicitud no aprobada"), un título en serif, una caja con los datos para guardar (libro, vencimiento, motivo) y un botón verde para ir a "Mis préstamos", al libro o a los mensajes del panel.
+- El aviso de contacto cita el mensaje con sus saltos de línea y lleva un botón directo a la pestaña Mensajes del panel. "Responder" en el cliente de correo le sigue escribiendo a quien consultó.
+- `npm run emails:preview` escribe todos los emails con datos de ejemplo en `.emails/` (fuera del repo) para revisarlos en el navegador sin mandar nada.
+
+### Piezas
+
+| Archivo | Qué hace |
+|---|---|
+| `src/utils/emailLayout.js` | `renderEmail`: recibe el contenido como datos (etiqueta, título, saludo, párrafos, caja, cita, botón, aclaración) y devuelve `{ html, text }` |
+| `src/utils/libraryEmails.js` | `holdReadyEmail`, `dueReminderEmail`, `requestDecisionEmail`: asunto y contenido sin tocar la base; los `send…` de siempre los envían |
+| `src/utils/emailVerification.js`, `src/utils/passwordReset.js`, `src/utils/contact.js` | `verificationEmail`, `resetEmail`, `contactTeamEmail`, con el mismo patrón |
+| `scripts/preview-emails.js` | Llama a los armados con datos de ejemplo y escribe `.html` y `.txt` |
+
+### Cómo funciona
+
+1. Cada email describe su contenido como datos y `renderEmail` arma con ellos el HTML y el texto plano: las dos versiones salen del mismo objeto y no pueden decir cosas distintas.
+2. El HTML es una tabla de 600 px con los estilos en línea; en pantallas de menos de 620 px ocupa todo el ancho.
+3. Los colores son los tokens de `src/public/css/styles.css`: papel `#f7f1e6`, tinta `#2e2620`, secundario `#665847`, verde `#2f6b5a` y dorado `#a8701c`; los del tema oscuro van en un `@media (prefers-color-scheme: dark)`.
+4. Los envíos salen en el mismo momento que antes y con los mismos argumentos: los servicios de préstamos, reservas, solicitudes y contacto no cambiaron.
+
+### Por qué
+
+- **Tablas y estilos en línea:** Gmail y Outlook descartan buena parte del CSS de un `<style>`, y Outlook de escritorio no entiende flexbox ni grid.
+- **Sin imágenes ni fuentes web:** el nombre de la biblioteca es texto y la serif es Georgia (la Fraunces del sitio no se puede cargar en un email de forma confiable). Muchos clientes bloquean las imágenes hasta que la persona las habilita.
+- **Modo oscuro:** Apple Mail, Mail de iOS y Outlook aplican el `@media`; Outlook.com usa los selectores `[data-ogsc]`. Gmail invierte por su cuenta, por eso la franja ya es oscura y el botón es verde con texto claro.
+- **Botón "a prueba de balas":** una celda con fondo y un link con relleno, que Outlook de escritorio dibuja como botón.
+- **Contraste medido:** botón y etiqueta verde 5,9:1, etiqueta de espera 6,2:1, de alerta 6,3:1, franja 13,2:1, "Digital" dorado sobre la tinta 7,5:1, secundario 6,1:1 (5,1:1 en la caja); en oscuro, secundario 6,9:1 y links 8,6:1. Las etiquetas llevan además un ícono, así el color no es la única señal.
+- **La voz de siempre:** los textos siguen en el tuteo de la biblioteca ("Solicítalo", "Puedes renovarlo").
+- **Escapado:** títulos, autores, motivos, nombres y el mensaje de contacto pasan por `escapeHtml` en el HTML; el texto plano no se escapa porque no se interpreta.
+
+### Tests
+
+`test/emailLayout.test.js` (7 tests):
+- los nueve emails salen en HTML con el formato, preparados para el modo oscuro, y con texto plano sin líneas vacías de más;
+- ninguno carga imágenes, hojas de estilo ni scripts de afuera;
+- cada aviso lleva su dato clave y su botón también en el texto plano (libro, vencimiento, motivo, link de confirmación, mensaje citado y link a la pestaña Mensajes);
+- un estado de solicitud sin email no arma nada;
+- un título, nombre, motivo o link con `<script>` sale escapado en el HTML;
+- sin `APP_URL` el email sale sin botón ni link; un libro sin autor no deja huecos.
+
+Los tests de cada email (`emailVerification`, `passwordReset`, `loanRequests`, `contact`) siguen pasando sin cambios: el texto plano conserva lo que verifican ("Motivo: …", "vence el", "sin cuenta").
+
+Revisado en el navegador con la vista previa: los nueve emails a 320, 375 y 1280 px, en claro y en oscuro, sin elementos que se salgan.
+
+---
+
 ## Solicitudes de préstamo y roles del personal (14/12/2026)
 
 ### Qué cambió
