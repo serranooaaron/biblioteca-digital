@@ -2,7 +2,7 @@
 // sin tocar la base real de Atlas. Los datos se borran al cerrar el proceso.
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { iniciarMongoEnMemoria } from './mongo-memoria.js';
 
 // Cuentas de prueba: existen solo en la base en memoria, nunca en Atlas.
 // La contraseña se genera en cada arranque y se muestra por consola.
@@ -22,7 +22,8 @@ const DEMO_LOANS = [
   { title: 'Dune', daysLeft: 2 },
 ];
 
-const mongod = await MongoMemoryServer.create();
+const { mongod, borradas } = await iniciarMongoEnMemoria();
+if (borradas) console.log(`🧹 Se borraron ${borradas} bases en memoria que habían quedado de corridas anteriores.`);
 process.env.MONGO_URL = mongod.getUri();
 process.env.JWT_SECRET ||= crypto.randomBytes(32).toString('hex');
 // Con la base en memoria los emails salen por consola: una prueba local nunca le escribe a
@@ -54,7 +55,11 @@ for (const { email, password, role } of DEV_ACCOUNTS) console.log(`   ${role.pad
 
 await import('../src/app.js');
 
+let cerrando = false;
 const shutdown = async () => {
+  // Un segundo Ctrl+C no vuelve a cerrar lo que ya se está cerrando.
+  if (cerrando) return;
+  cerrando = true;
   await mongoose.disconnect();
   await mongod.stop();
   process.exit(0);
