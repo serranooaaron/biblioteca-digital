@@ -14,6 +14,11 @@
       {{/if}}
       {{> rating avg=book.ratingAvg count=book.ratingCount size="lg"}}
       <div class="book-detail__status">{{#with book}}{{> bookActions}}{{/with}}</div>
+      <div class="book-detail__save">
+        {{#with book}}{{> saveButton variant="full"}}{{/with}}
+        {{#if book.saved}}<p class="book-detail__save-hint" data-save-hint="{{book._id}}">Está en tu lista. {{#unless book.canBorrow}}Te avisamos por email cuando se pueda pedir. {{/unless}}<a class="link" href="/para-leer">Ver mi lista</a></p>
+        {{else}}<p class="book-detail__save-hint" data-save-hint="{{book._id}}" hidden>Está en tu lista. {{#unless book.canBorrow}}Te avisamos por email cuando se pueda pedir. {{/unless}}<a class="link" href="/para-leer">Ver mi lista</a></p>{{/if}}
+      </div>
       {{#if (or book.publisher book.isbn)}}
         <p class="book-detail__edition">Edición de la biblioteca: {{#if book.publisher}}{{book.publisher}}{{/if}}{{#if (and book.publisher book.isbn)}} · {{/if}}{{#if book.isbn}}ISBN {{book.isbn}}{{/if}}</p>
       {{/if}}

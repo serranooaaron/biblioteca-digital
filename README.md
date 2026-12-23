@@ -24,6 +24,7 @@ Parte de la entrega final de Programación Backend III (Coderhouse, comisión 86
 - Solicitar un libro desde su tarjeta, su página o la tapa (hasta 3 libros a la vez, contando las solicitudes). El libro queda apartado hasta que la biblioteca responde; si nadie lo hace en 3 días, la solicitud vence. El lector recibe la respuesta por email
 - Cada préstamo dura 14 días y se puede renovar una vez si nadie lo reservó, con aviso cuando está por vencer y cuando ya venció
 - “Mis préstamos”: libros en su poder ordenados por vencimiento, devolución e historial
+- Para leer después: el lector guarda libros y recibe un email cuando uno que estaba ocupado queda libre para pedirlo
 - Reservas: si un libro está prestado, el lector se anota en la lista de espera (hasta 3 reservas). Al devolverse queda apartado 3 días para el primero de la lista, con un aviso en todas las páginas
 - Página de cada libro con reseñas de 1 a 5 estrellas, solo de quienes lo tuvieron prestado
 
@@ -123,6 +124,7 @@ A tener en cuenta:
 | `/catalogo` | Catálogo con búsqueda y filtros |
 | `/libros/:bid` | Página del libro con reseñas, pedido y reserva |
 | `/mis-prestamos` | Préstamos y reservas del lector (requiere sesión) |
+| `/para-leer` | Libros guardados para leer después y sus avisos (requiere sesión) |
 | `/login`, `/register` | Ingreso y registro |
 | `/admin` | Panel de solicitudes, préstamos, libros, usuarios y mensajes (las pestañas dependen del rol) |
 
@@ -147,6 +149,8 @@ A tener en cuenta:
 | `PUT` `DELETE` | `/api/books/:bid/reviews`, `/api/books/:bid/reviews/:rid` | Lector que lo tuvo prestado · autor o administrador |
 | `GET` | `/api/reservations/mine` | Con sesión |
 | `POST` `DELETE` | `/api/reservations/:bid` (anotarse o salir de la lista) | Con sesión |
+| `GET` | `/api/reading-list` | Con sesión |
+| `POST` `DELETE` `PATCH` | `/api/reading-list/:bid` (guardar, quitar, `{ notify }` para el aviso) | Con sesión |
 | `GET` | `/api/health` | Público |
 
 La especificación OpenAPI está en [src/docs](src/docs).

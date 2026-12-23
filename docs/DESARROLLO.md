@@ -5,6 +5,54 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Para leer después (23/12/2026)
+
+### Qué cambió
+
+- Cada libro del catálogo tiene un marcador sobre la tapa, y la página del libro un botón "Guardar para leer después". Sin sesión, llevan al ingreso y vuelven a la misma página.
+- "Para leer después" (`/para-leer`, en el menú de la cuenta) lista los libros guardados con lo que se puede hacer con cada uno (solicitar, reservar, salir de la lista), una casilla para el aviso y "Quitar de la lista".
+- Con el aviso prendido, la biblioteca manda un email cuando un libro guardado que estaba ocupado (prestado, solicitado o apartado para otro lector) queda libre para pedirlo.
+
+### Piezas
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Modelo `ReadingList` | `src/dao/models/ReadingListItem.js` | Lector, libro, `notify` y `seenAvailable` (lo que el lector ya sabe). Índice único `{ user, book }` |
+| `readingListNotifiedAt` | `src/dao/models/User.js` | Último email de la lista |
+| Reglas | `src/utils/readingList.js` | `addToList`, `removeFromList`, `setNotify`, `listOf`, `savedIdsOf`, `isFreeForAll`, `removeBookFromLists` y `sweepReadingListAlerts` |
+| API | `src/routes/readingList.router.js` | `GET /api/reading-list`, `POST`/`DELETE`/`PATCH /api/reading-list/:bid`, todo con sesión. Swagger en `src/docs/readingList/` |
+| Email | `readingListEmail` en `src/utils/libraryEmails.js` | Un email por lector con todos los libros que quedaron libres (hasta diez) |
+| Vistas | `partials/saveButton.handlebars`, `readingList.handlebars` | Marcador (tapa) y botón (página del libro); la lista |
+| Navegador | `src/public/js/app.js`, `src/public/js/readingList.js` | Guardar y quitar en cualquier página; aviso y quitar en la lista |
+
+### Cómo funciona
+
+1. **Libre para cualquiera** (`isFreeForAll`): el libro está disponible y no está apartado para nadie. Un libro apartado para el primero de la lista de espera no cuenta como libre para los demás.
+2. **Guardar:** se anota si en ese momento estaba libre (`seenAvailable`). Guardar dos veces no cambia nada, y dos clics a la vez quedan en un solo documento por el índice único. El tope es de 50 libros.
+3. **Avisos:** el barrido corre cada hora con los recordatorios de préstamos (`src/app.js`). Recorre las entradas con aviso:
+   - libro libre y `seenAvailable: false`: hay que avisar;
+   - libro ocupado y `seenAvailable: true`: solo se anota, así la vuelta se avisa.
+4. **Un email por lector:** antes de mandarlo se reserva el envío con un `updateOne` condicional sobre `readingListNotifiedAt`, así dos barridos a la vez no mandan dos emails. Si sale, las entradas pasan a `seenAvailable: true`; si falla, se devuelve `readingListNotifiedAt` y el aviso sale en la vuelta siguiente.
+5. **Prender el aviso de nuevo** toma el libro como está en ese momento: no se avisa lo que pasó con el aviso apagado.
+
+### Por qué así
+
+- **Barrido y no eventos:** un libro se libera por varios caminos (devolución, solicitud rechazada, vencida o cancelada, apartado que nadie retiró). Comparar con lo que el lector ya sabe los cubre a todos sin tocar cada uno.
+- **No reemplaza a la reserva:** guardar no aparta el libro. Si el lector lo quiere apenas se devuelva, se anota en la lista de espera; la lista para leer después es para enterarse sin comprometerse. La ayuda lo explica.
+- **Un email cada 12 horas como mucho** y solo con el email confirmado.
+- **Al borrar un libro** se borran sus entradas; una que quedó huérfana por otro camino se limpia al abrir la lista.
+
+### Accesibilidad y celular
+
+- El marcador es un `<button>` con `aria-pressed` y nombre fijo ("Guardar para leer después: Rayuela"), de 44 × 44 px, por encima de la acción que aparece con el mouse sobre la tapa. No se deshabilita mientras espera, para no perder el foco del teclado.
+- En la lista, cada casilla y cada "Quitar" nombran su libro para el lector de pantalla, y al quitar uno el foco pasa al siguiente.
+
+### Tests
+
+`test/readingList.test.js` (25): permisos sin sesión y entre lectores, guardar dos veces y a la vez, ids inválidos y operadores, tope, quitar, libros borrados, el aviso (solo `true` o `false`, prenderlo de nuevo), los emails (libro que queda libre, apartado para otro y apartado vencido, libro guardado libre que se ocupa y vuelve, varios en un email, aviso apagado, email sin confirmar, 12 horas, email que falla, dos barridos a la vez, cuentas sin el campo nuevo, escapado) y las vistas (marcadores en el catálogo, página del libro, la lista con escapado y vacía).
+
+---
+
 ## Limpieza de bases en memoria abandonadas (15/12/2026)
 
 ### Qué cambió

@@ -14,6 +14,7 @@ import contactRouter from './routes/contact.router.js';
 import loansRouter from './routes/loans.router.js';
 import loanRequestsRouter from './routes/loanRequests.router.js';
 import reservationsRouter from './routes/reservations.router.js';
+import readingListRouter from './routes/readingList.router.js';
 import sessionsRouter from './routes/sessions.router.js';
 import viewsRouter from './routes/views.router.js';
 import helpers from './utils/handlebars.js';
@@ -23,6 +24,7 @@ import { getJwtSecret } from './utils/auth.js';
 import { dbOptions } from './utils/db.js';
 import { sendDueReminders } from './utils/loanReminders.js';
 import { expireLoanRequests } from './utils/loanRequests.js';
+import { sweepReadingListAlerts } from './utils/readingList.js';
 import __dirname from './utils/index.js';
 
 dotenv.config({ quiet: true });
@@ -78,6 +80,7 @@ app.use('/api/books', booksRouter);
 app.use('/api/loans', loansRouter);
 app.use('/api/loan-requests', loanRequestsRouter);
 app.use('/api/reservations', reservationsRouter);
+app.use('/api/reading-list', readingListRouter);
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/contact', contactRouter);
 
@@ -121,6 +124,8 @@ if (!isTest) {
   const remind = () => {
     sendDueReminders().catch((error) => console.error(`Recordatorios de préstamos: ${error.message}`));
     expireLoanRequests().catch((error) => console.error(`Vencimiento de solicitudes: ${error.message}`));
+    // Libros de "Para leer después" que quedaron libres: un email por lector, como mucho cada 12 horas.
+    sweepReadingListAlerts().catch((error) => console.error(`Avisos de la lista para leer: ${error.message}`));
   };
   connected.then(() => {
     remind();

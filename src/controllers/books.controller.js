@@ -4,6 +4,7 @@ import { booksService, reservationsService, reviewsService } from '../services/i
 import { accentInsensitiveRegex } from '../utils/index.js';
 import { GENRE_IDS, readBookExtras } from '../utils/bookCatalog.js';
 import { LookupError, openLibrary } from '../services/openLibrary.js';
+import { removeBookFromLists } from '../utils/readingList.js';
 
 const UPDATABLE_FIELDS = ['title', 'author', 'publishedYear'];
 const LOOKUP_MAX = 150;
@@ -55,6 +56,7 @@ const deleteBook = async (req, res) => {
   await booksService.delete(req.params.bid);
   await reviewsService.deleteMany({ book: book._id });
   await reservationsService.deleteMany({ book: book._id });
+  await removeBookFromLists(book._id);
   res.send({ status: 'success', message: 'Book deleted' });
 };
 
