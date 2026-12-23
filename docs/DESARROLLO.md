@@ -5,6 +5,45 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Bloqueo por atraso (23/12/2026)
+
+### Qué cambió
+
+- Quien devuelve un libro tarde no puede pedir ni reservar libros durante tantos días como días de atraso tuvo, con un máximo de 30. Mientras tenga un préstamo vencido sin devolver, tampoco.
+- Al devolver tarde, el aviso dice cuántos días de atraso hubo y hasta cuándo dura el bloqueo. Mientras dura, todas las páginas muestran un aviso, y "Solicitar" y "Reservar" quedan deshabilitados con el motivo (también la acción de la tapa).
+- En la pestaña Préstamos del panel, el personal ve los lectores bloqueados, con hasta cuándo y por qué, y puede levantar el bloqueo. Al registrar un préstamo en el mostrador, los bloqueados aparecen marcados y el préstamo se rechaza hasta levantar el bloqueo.
+
+### Piezas
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `blockedUntil`, `blockedReason` | `src/dao/models/User.js` | Hasta cuándo dura el bloqueo y por qué |
+| Reglas | `src/utils/penalties.js` | `lateDays`, `applyLateReturn`, `borrowBlock`, `activeBlock`, `liftBlock`, `blockedReaders` |
+| Devolución | `returnLoan` en `src/controllers/loans.controller.js` | Aplica el bloqueo y lo informa en la respuesta |
+| Controles | `createRequest`, `reserveBook` y el préstamo del mostrador | Rechazan con el motivo de `borrowBlock` |
+| API | `DELETE /api/loans/blocks/:uid` | El personal levanta el bloqueo |
+| Vistas | `layouts/main.handlebars`, `partials/bookActions.handlebars`, `partials/coverAction.handlebars`, `admin.handlebars` | Aviso, botones deshabilitados y lista del personal |
+
+### Cómo funciona
+
+1. **Días de atraso:** se cuentan por días de calendario con la misma regla del vencimiento (`loanStatus`). Devolverlo el día que vence no es atraso.
+2. **Al devolver** (lo haga el lector o el personal): si hubo atraso, el bloqueo termina al final del día número `min(días, 30)` desde la devolución. El `updateOne` es condicional: si el lector ya tenía un bloqueo que termina después, no se acorta.
+3. **Al pedir o reservar,** `borrowBlock` devuelve el motivo si hay un bloqueo vigente o un préstamo vencido sin devolver. La API responde 403 con ese texto; el préstamo del mostrador, 409.
+4. **El bloqueo vence solo:** no hay que borrarlo, se compara con la fecha actual. El personal lo puede levantar antes.
+
+### Por qué así
+
+- **Días por días, con tope:** es proporcional y fácil de explicar. El tope evita que un olvido largo deje a alguien fuera por meses.
+- **El préstamo vencido también bloquea:** si no, alguien con un libro atrasado podría seguir pidiendo; el bloqueo recién empezaría al devolverlo.
+- **Lo que ya tiene no cambia:** el lector puede devolver y renovar lo que tiene en las manos (la renovación ya se negaba con el préstamo vencido).
+- **Lo puede levantar el personal,** no solo un administrador: es quien atiende los préstamos y conoce el motivo del atraso.
+
+### Tests
+
+`test/penalties.test.js` (11): bloqueo por días de atraso y su mensaje, devolución a tiempo, tope de 30 días y bloqueo más largo que no se acorta, devolución registrada por el personal, rechazo al solicitar, reservar y en el mostrador, préstamo vencido sin devolver, bloqueo vencido, levantar el bloqueo (permisos y repetido), el aviso y los botones deshabilitados, la lista del panel, y el conteo de días.
+
+---
+
 ## Limpieza de bases en memoria abandonadas (15/12/2026)
 
 ### Qué cambió
