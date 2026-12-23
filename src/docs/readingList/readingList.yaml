@@ -1,0 +1,64 @@
+paths:
+  /api/reading-list:
+    get:
+      tags: [ReadingList]
+      summary: Libros que el lector guardó para leer después
+      responses:
+        '200':
+          description: Lista del lector, del más nuevo al más viejo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: success }
+                  payload: { type: array, items: { $ref: '#/components/schemas/ReadingListItem' } }
+        '401': { description: Hay que iniciar sesión. }
+  /api/reading-list/{bid}:
+    post:
+      tags: [ReadingList]
+      summary: Guardar un libro para leer después
+      parameters:
+        - { in: path, name: bid, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Libro guardado. }
+        '200': { description: El libro ya estaba en la lista. }
+        '401': { description: Hay que iniciar sesión. }
+        '404': { description: Libro no encontrado. }
+        '409': { description: La lista llegó al máximo de 50 libros. }
+    delete:
+      tags: [ReadingList]
+      summary: Quitar un libro de la lista
+      parameters:
+        - { in: path, name: bid, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Libro quitado (o no estaba). }
+        '401': { description: Hay que iniciar sesión. }
+    patch:
+      tags: [ReadingList]
+      summary: Prender o apagar el aviso por email de un libro
+      parameters:
+        - { in: path, name: bid, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notify]
+              properties:
+                notify: { type: boolean }
+      responses:
+        '200': { description: Aviso actualizado. }
+        '400': { description: notify no es true ni false. }
+        '401': { description: Hay que iniciar sesión. }
+        '404': { description: El libro no está en la lista del lector. }
+components:
+  schemas:
+    ReadingListItem:
+      type: object
+      properties:
+        book: { $ref: '#/components/schemas/Book' }
+        notify: { type: boolean, description: Avisa por email cuando el libro queda libre para pedirlo. }
+        free: { type: boolean, description: Se puede pedir ahora (disponible y sin apartar para nadie). }
+        savedAt: { type: string, format: date-time }

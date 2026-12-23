@@ -1,0 +1,43 @@
+<main class="container">
+  <header class="page-head">
+    <p class="eyebrow">Tu cuenta</p>
+    <h1>Para leer después</h1>
+    <p>Guarda los libros que te interesan. Si uno está prestado o apartado, te avisamos por email cuando quede libre para pedirlo.</p>
+  </header>
+
+  {{#unless emailVerified}}
+    <p class="notice reading-list__notice">Confirma tu email para recibir los avisos. Mientras tanto, tu lista queda guardada.</p>
+  {{/unless}}
+
+  <div {{#unless items.length}}hidden{{/unless}} data-reading-filled>
+    <p class="reading-list__count"><span data-reading-count>{{items.length}}</span> de {{maxItems}} guardados</p>
+    <div class="loan-list">
+      {{#each items}}
+        <article class="loan reading-item" data-reading-item="{{book._id}}">
+          <div class="loan__cover"><a href="/libros/{{book._id}}" tabindex="-1" aria-hidden="true">{{#with book}}{{> cover}}{{/with}}</a></div>
+          <div class="loan__info">
+            <h3><a href="/libros/{{book._id}}">{{book.title}}</a></h3>
+            <p class="loan__author">{{book.author}} · {{book.publishedYear}}</p>
+            <label class="check reading-item__notify">
+              <input type="checkbox" data-reading-notify="{{book._id}}" {{#if notify}}checked{{/if}} />
+              Avisarme por email cuando se pueda pedir<span class="sr-only"> ({{book.title}})</span>
+            </label>
+          </div>
+          <div class="loan__actions reading-item__actions">
+            {{#with book}}{{> bookActions}}{{/with}}
+            <button class="btn btn--ghost btn--sm" type="button" data-reading-remove="{{book._id}}" aria-label="Quitar de la lista: {{book.title}}">Quitar de la lista</button>
+          </div>
+        </article>
+      {{/each}}
+    </div>
+  </div>
+
+  <div class="empty-state" {{#if items.length}}hidden{{/if}} data-reading-empty>
+    <h3>Tu lista está vacía</h3>
+    <p>Toca el marcador de un libro en el catálogo para guardarlo acá.</p>
+    <a class="btn btn--primary" href="/catalogo">Ir al catálogo</a>
+  </div>
+</main>
+
+<script src="/js/bookActions.js" type="module"></script>
+<script src="/js/readingList.js" type="module"></script>

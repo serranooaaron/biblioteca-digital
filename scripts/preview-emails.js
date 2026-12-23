@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dueReminderEmail, holdReadyEmail, requestDecisionEmail } from '../src/utils/libraryEmails.js';
+import { dueReminderEmail, holdReadyEmail, readingListEmail, requestDecisionEmail } from '../src/utils/libraryEmails.js';
 import { verificationEmail } from '../src/utils/emailVerification.js';
 import { resetEmail } from '../src/utils/passwordReset.js';
 import { contactTeamEmail } from '../src/utils/contact.js';
@@ -21,6 +21,8 @@ const emails = {
   'verificacion': verificationEmail({ user, base, link: `${base}/verificar?token=ejemplo` }),
   'recuperar-contrasena': resetEmail({ user, base, link: `${base}/restablecer?token=ejemplo` }),
   'reserva-lista': holdReadyEmail({ user, book, heldUntil: new Date('2026-12-18T15:00:00Z'), base }),
+  'para-leer-uno': readingListEmail({ user, books: [book], base }),
+  'para-leer-varios': readingListEmail({ user, books: [book, { title: 'El Aleph', author: 'Jorge Luis Borges' }, { title: 'Rayuela', author: 'Julio Cortázar' }], base }),
   'prestamo-por-vencer': dueReminderEmail({ user, book, dueDate, overdue: false, base }),
   'prestamo-vencido': dueReminderEmail({ user, book, dueDate, overdue: true, base }),
   'solicitud-aprobada': requestDecisionEmail({ user, book, status: 'aprobada', dueDate, base }),

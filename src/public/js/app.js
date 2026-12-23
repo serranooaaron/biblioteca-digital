@@ -174,3 +174,34 @@ document.addEventListener('click', (event) => {
   const menu = document.querySelector('.user-menu[open]');
   if (menu && !menu.contains(event.target)) menu.removeAttribute('open');
 });
+
+// "Para leer después" en el catálogo y en la página del libro: <button data-save-book="ID" aria-pressed>.
+// Guarda o quita sin recargar. No se deshabilita mientras espera (perdería el foco del teclado):
+// un segundo clic en el medio se ignora.
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-save-book]');
+  if (!button) return;
+  event.preventDefault();
+  if (button.dataset.busy) return;
+  const id = button.dataset.saveBook;
+  const saved = button.getAttribute('aria-pressed') === 'true';
+  button.dataset.busy = '1';
+  button.setAttribute('aria-busy', 'true');
+  try {
+    await api(`/api/reading-list/${encodeURIComponent(id)}`, { method: saved ? 'DELETE' : 'POST' });
+    document.querySelectorAll('button[data-save-book]').forEach((item) => {
+      if (item.dataset.saveBook === id) item.setAttribute('aria-pressed', String(!saved));
+    });
+    document.querySelectorAll('[data-save-hint]').forEach((item) => { if (item.dataset.saveHint === id) item.hidden = saved; });
+    toast(saved ? 'Lo quitamos de tu lista' : 'Guardado para leer después');
+  } catch (error) {
+    if (error.status === 401) {
+      window.location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+    toast(error.message, { type: 'error' });
+  } finally {
+    delete button.dataset.busy;
+    button.removeAttribute('aria-busy');
+  }
+});

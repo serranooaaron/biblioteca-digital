@@ -22,6 +22,7 @@ import { HOLD_DAYS, MAX_RESERVATIONS, bookState, isHeldFor, releaseExpiredHolds,
 import { REQUEST_DAYS, expireLoanRequests, pendingRequestsOf } from '../utils/loanRequests.js';
 import loanRequestModel, { REQUEST_REASON_MAX } from '../dao/models/LoanRequest.js';
 import { ROLES, assignableRoles, isAdminRole, isStaff } from '../utils/roles.js';
+import { MAX_READING_LIST, isFreeForAll, listOf, savedIdsOf } from '../utils/readingList.js';
 
 const router = Router();
 
@@ -52,11 +53,13 @@ router.use(asyncHandler(async (req, res, next) => {
 const readerContext = async (req) => {
   const context = { userId: req.user?.id, myBookIds: new Set(), myReservations: new Map(), myRequests: new Map(), waiting: await reservationsService.waitingByBook() };
   if (req.user) {
-    const [me, myReservations, myRequests] = await Promise.all([
+    const [me, myReservations, myRequests, savedIds] = await Promise.all([
       usersService.getUserById(req.user.id),
       reservationsOf(req.user.id),
       pendingRequestsOf(req.user.id),
+      savedIdsOf(req.user.id),
     ]);
+    context.savedIds = savedIds;
     me?.books.forEach((entry) => context.myBookIds.add(String(entry._id)));
     context.myReservations = myReservations;
     context.myRequests = new Map(myRequests.map((request) => [String(request.book), request]));
@@ -177,6 +180,24 @@ router.get('/libros/:bid', asyncHandler(async (req, res, next) => {
     canReview,
     counts,
     commentMax: COMMENT_MAX,
+    loginNext: encodeURIComponent(req.originalUrl),
+  });
+}));
+
+// Para leer después: los libros guardados con su estado, lo que se puede hacer con cada uno
+// (solicitar o reservar) y el aviso de cada uno.
+router.get('/para-leer', requireAuth, asyncHandler(async (req, res) => {
+  const [items, context] = await Promise.all([listOf(req.user.id), readerContext(req)]);
+  res.render('readingList', {
+    title: 'Para leer después',
+    items: items.map((item) => ({
+      notify: item.notify,
+      free: isFreeForAll(item.book),
+      book: { ...BookDTO.getPublicFrom(item.book), ...bookState(item.book, context) },
+    })),
+    maxItems: MAX_READING_LIST,
+    emailVerified: !res.locals.needsVerification,
+    ...readerLimits(req, context),
     loginNext: encodeURIComponent(req.originalUrl),
   });
 }));

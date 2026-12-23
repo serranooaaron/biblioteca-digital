@@ -43,6 +43,11 @@ const schema = new mongoose.Schema({
     emailVerified: {
         type: Boolean
     },
+    // Último email de "Para leer después": como mucho uno cada 12 horas.
+    readingListNotifiedAt: {
+        type: Date,
+        default: null
+    },
     books:{
         type:[
             {
