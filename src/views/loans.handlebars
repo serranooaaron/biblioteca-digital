@@ -83,7 +83,7 @@
             </p>
           </div>
           <div class="loan__actions">
-            {{#if ready}}<button class="btn btn--primary" type="button" data-borrow {{#if (eq @root.loansLeft 0)}}disabled title="Ya tienes {{@root.maxLoans}} libros prestados o solicitados: devuelve uno para solicitarlo"{{/if}}>Solicitar</button>{{/if}}
+            {{#if ready}}<button class="btn btn--primary" type="button" data-borrow {{#if @root.borrowBlocked}}disabled title="{{@root.borrowBlocked}}"{{else if (eq @root.loansLeft 0)}}disabled title="Ya tienes {{@root.maxLoans}} libros prestados o solicitados: devuelve uno para solicitarlo"{{/if}}>Solicitar</button>{{/if}}
             <button class="btn btn--ghost" type="button" data-cancel-reservation>Cancelar reserva</button>
           </div>
         </article>

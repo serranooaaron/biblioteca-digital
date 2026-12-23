@@ -824,3 +824,16 @@ a.hero__book { display: block; }
 .reading-item__notify input { margin-top: 2px; flex: none; }
 .reading-item__actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
 .reading-item__actions .book-actions { justify-content: flex-start; }
+
+/* ----- Bloqueo por atraso: aviso para el lector y lista para el personal */
+.block-alert { margin: 0; padding: 10px 0; background: var(--warn-surface); border-bottom: 1px solid var(--border); color: var(--gold-ink); font-size: 0.92rem; font-weight: 600; }
+.block-alert .container { display: block; overflow-wrap: anywhere; }
+.block-alert .link { color: inherit; text-decoration: underline; }
+.blocked { margin-top: 28px; }
+.blocked__list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.blocked__item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.blocked__who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.blocked__who small { color: var(--muted); }
+.blocked__why { flex: 2 1 240px; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.blocked__item .btn { min-height: 40px; }
+.blocked__empty { margin-top: 8px; color: var(--muted); }

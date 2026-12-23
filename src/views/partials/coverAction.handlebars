@@ -1,7 +1,8 @@
 {{!-- Acción rápida sobre la tapa del catálogo, solo con mouse: repite el botón principal de la
 tarjeta (bookActions) cuando se puede usar. Va oculta para lectores de pantalla y fuera del orden
 del teclado porque el botón de la tarjeta hace lo mismo. --}}
-{{#unless (or mine requestedByMe)}}
+{{!-- Con un bloqueo por atraso no se ofrece nada: el botón de la tarjeta dice por qué. --}}
+{{#unless (or mine requestedByMe @root.borrowBlocked)}}
   {{#if canBorrow}}
     {{#if @root.user}}
       {{#unless @root.needsVerification}}{{#unless (eq @root.loansLeft 0)}}

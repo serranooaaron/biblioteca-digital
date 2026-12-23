@@ -23,6 +23,7 @@ Parte de la entrega final de Programación Backend III (Coderhouse, comisión 86
 - Catálogo con búsqueda por título o autor, filtro por disponibilidad y orden
 - Solicitar un libro desde su tarjeta, su página o la tapa (hasta 3 libros a la vez, contando las solicitudes). El libro queda apartado hasta que la biblioteca responde; si nadie lo hace en 3 días, la solicitud vence. El lector recibe la respuesta por email
 - Cada préstamo dura 14 días y se puede renovar una vez si nadie lo reservó, con aviso cuando está por vencer y cuando ya venció
+- Bloqueo por atraso: quien devuelve tarde no puede pedir ni reservar durante tantos días como el atraso (hasta 30), ni mientras tenga un préstamo vencido; el personal puede levantarlo
 - “Mis préstamos”: libros en su poder ordenados por vencimiento, devolución e historial
 - Para leer después: el lector guarda libros y recibe un email cuando uno que estaba ocupado queda libre para pedirlo
 - Reservas: si un libro está prestado, el lector se anota en la lista de espera (hasta 3 reservas). Al devolverse queda apartado 3 días para el primero de la lista, con un aviso en todas las páginas
@@ -142,6 +143,7 @@ A tener en cuenta:
 | `GET` · `PUT` | `/api/loan-requests` · `/api/loan-requests/:rid/approve` · `/:rid/reject` | Personal |
 | `PUT` | `/api/loans/:lid/return` · `/api/loans/:lid/renew` | Dueño o personal |
 | `GET` | `/api/loans/:lid` | Dueño o personal |
+| `DELETE` | `/api/loans/blocks/:uid` (levantar el bloqueo por atraso) | Personal |
 | `GET` | `/api/loans` (`?active=`, `?overdue=`) · `POST /api/loans/:uid/:bid` | Personal |
 | `GET` `PUT` | `/api/users`, `/api/users/:uid` | Administrador (roles lector/ayudante) · admin dev (todos) |
 | `DELETE` | `/api/users/:uid` | Admin dev |

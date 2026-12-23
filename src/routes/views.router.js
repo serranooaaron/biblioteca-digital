@@ -24,6 +24,9 @@ import loanRequestModel, { REQUEST_REASON_MAX } from '../dao/models/LoanRequest.
 import { ROLES, assignableRoles, isAdminRole, isStaff } from '../utils/roles.js';
 import { MAX_READING_LIST, isFreeForAll, listOf, savedIdsOf } from '../utils/readingList.js';
 
+import { MAX_BLOCK_DAYS, activeBlock, blockedReaders } from '../utils/penalties.js';
+import userModel from '../dao/models/User.js';
+
 const router = Router();
 
 // Datos comunes a todas las vistas: ruta actual (para marcar el menú), préstamos vencidos del lector
@@ -35,16 +38,23 @@ router.use(asyncHandler(async (req, res, next) => {
   res.locals.overdueCount = 0;
   res.locals.readyHolds = [];
   res.locals.pendingRequests = 0;
+  res.locals.block = null;
+  res.locals.borrowBlocked = null;
   await Promise.all([releaseExpiredHolds(), expireLoanRequests()]);
   // El personal ve en el menú cuántas solicitudes esperan respuesta.
   if (isStaff(req.user?.role)) res.locals.pendingRequests = await loanRequestModel.countDocuments({ status: 'pendiente' });
   if (req.user) {
-    const [active, ready] = await Promise.all([
+    const [active, ready, me] = await Promise.all([
       loansService.getAll({ user: req.user.id, returned: false }).select('dueDate createdAt returned').lean(),
       booksService.getAll({ heldFor: req.user.id, available: true }).select('title heldUntil').lean(),
+      userModel.findById(req.user.id).select('blockedUntil blockedReason').lean(),
     ]);
     res.locals.overdueCount = active.filter((loan) => loanStatus(loan).overdue).length;
     res.locals.readyHolds = ready;
+    // Bloqueo por atraso (o un préstamo vencido): "Solicitar" y "Reservar" se muestran deshabilitados con el motivo.
+    res.locals.block = activeBlock(me);
+    if (res.locals.block) res.locals.borrowBlocked = `No puedes pedir ni reservar libros hasta el ${new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' }).format(new Date(res.locals.block.until))}`;
+    else if (res.locals.overdueCount) res.locals.borrowBlocked = 'Tienes un préstamo vencido: devuélvelo para pedir o reservar otro libro';
   }
   next();
 }));
@@ -318,6 +328,10 @@ router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
       .populate('user', 'first_name last_name email books').populate('book', 'title author publishedYear cover coverId').lean(),
   ]);
   const roleOptions = assignableRoles(req.user.role);
+  // Lectores bloqueados por atraso: se listan en Préstamos y se marcan al registrar un préstamo.
+  const blocked = tab === 'prestamos' ? await blockedReaders() : [];
+  const blockedIds = new Set(blocked.map((user) => String(user._id)));
+  const blockDate = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' });
 
   const currentLoans = activeLoans
     .filter((loan) => loan.user && loan.book)
@@ -349,6 +363,8 @@ router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
     // Los apartados no se ofrecen para prestar a mano: esperan al lector de la lista.
     availableBooks: books.filter((book) => book.available && !BookDTO.getPublicFrom(book).held),
     activeLoans: currentLoans,
+    blocked: blocked.map((user) => ({ ...user, untilLabel: blockDate.format(new Date(user.blockedUntil)) })),
+    maxBlockDays: MAX_BLOCK_DAYS,
     // Cada fila ofrece solo los roles que quien mira puede dar; si no puede tocar a esa cuenta, el
     // selector queda deshabilitado (un administrador no cambia a otro administrador ni al admin dev).
     users: users.map((user) => {
@@ -357,6 +373,7 @@ router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
       return {
         ...UserDTO.getPublicFrom(user),
         isMe,
+        blocked: blockedIds.has(String(user._id)),
         roleLabel: ROLES[user.role],
         roleEditable: editable,
         roleChoices: (editable ? roleOptions : [user.role]).map((id) => ({ id, label: ROLES[id], selected: id === user.role })),

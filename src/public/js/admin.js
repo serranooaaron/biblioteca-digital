@@ -184,7 +184,18 @@ document.querySelector('[data-loans-table]')?.addEventListener('click', async (e
   const row = button.closest('[data-loan]');
   if (!(await confirmDialog('¿Registrar la devolución de este libro?', { confirmLabel: 'Registrar devolución' }))) return;
   button.disabled = true;
-  api(`/api/loans/${row.dataset.loan}/return`, { method: 'PUT' }).then(() => reloadWith('Devolución registrada'), failWith(button));
+  api(`/api/loans/${row.dataset.loan}/return`, { method: 'PUT' })
+    .then((result) => reloadWith(result.payload?.lateDays ? `Devolución registrada. ${result.message}.` : 'Devolución registrada'), failWith(button));
+});
+
+// Lectores bloqueados por atraso: el personal puede levantar el bloqueo.
+document.querySelector('[data-blocked-list]')?.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-lift-block]');
+  if (!button) return;
+  const name = button.dataset.name;
+  if (!(await confirmDialog(`¿Levantar el bloqueo de ${name}? Va a poder pedir y reservar libros desde ahora.`, { confirmLabel: 'Levantar bloqueo' }))) return;
+  button.disabled = true;
+  api(`/api/loans/blocks/${button.dataset.liftBlock}`, { method: 'DELETE' }).then(() => reloadWith(`Levantaste el bloqueo de ${name}`), failWith(button));
 });
 
 /* ---------- Usuarios ---------- */

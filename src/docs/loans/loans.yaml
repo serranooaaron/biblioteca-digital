@@ -46,7 +46,7 @@ paths:
       parameters:
         - { in: path, name: lid, required: true, schema: { type: string } }
       responses:
-        '200': { description: Libro devuelto. }
+        '200': { description: 'Libro devuelto. Si fue tarde, payload trae lateDays y blockedUntil: el lector no puede pedir ni reservar hasta esa fecha (tantos días como el atraso, hasta 30).' }
         '400': { description: El libro ya había sido devuelto. }
         '403': { description: El préstamo es de otro usuario. }
         '404': { description: Préstamo no encontrado. }
@@ -64,6 +64,17 @@ paths:
         '403': { description: El préstamo es de otro usuario. }
         '404': { description: Préstamo no encontrado. }
         '409': { description: Ya se renovó, está vencido o hay lectores esperando el libro. }
+  /api/loans/blocks/{uid}:
+    delete:
+      tags: [Loans]
+      summary: Levantar el bloqueo por atraso de un lector (personal de la biblioteca)
+      parameters:
+        - { in: path, name: uid, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Bloqueo levantado. }
+        '401': { description: Hay que iniciar sesión. }
+        '403': { description: Solo el personal de la biblioteca. }
+        '404': { description: El lector no tiene un bloqueo vigente. }
 components:
   schemas:
     Loan:

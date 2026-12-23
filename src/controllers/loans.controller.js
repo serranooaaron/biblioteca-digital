@@ -6,6 +6,7 @@ import { MAX_ACTIVE_LOANS, MAX_RENEWALS, loanStatus, renewalBlock, renewedDueDat
 import { assignHold, isHeld, isHeldFor, releaseExpiredHolds } from '../utils/reservations.js';
 import { expireLoanRequests, pendingRequestsOf, startLoan } from '../utils/loanRequests.js';
 import { isStaff } from '../utils/roles.js';
+import { applyLateReturn, borrowBlock, formatBlockDate, liftBlock } from '../utils/penalties.js';
 
 const USER_FIELDS = 'first_name last_name email';
 const BOOK_FIELDS = 'title author publishedYear cover';
@@ -66,6 +67,10 @@ const lendBook = async (res, uid, bid) => {
     return res.status(400).send({ status: 'error', error: `Puedes tener hasta ${MAX_ACTIVE_LOANS} libros prestados a la vez` });
   }
 
+  // Un lector bloqueado por atraso tampoco se lleva libros desde el mostrador: primero se levanta el bloqueo.
+  const blocked = await borrowBlock(user._id);
+  if (blocked) return res.status(409).send({ status: 'error', error: `Este lector no puede llevarse libros ahora. ${blocked}` });
+
   const loan = await startLoan({ user, book });
   res.send({ status: 'success', message: 'Book loaned', payload: loan._id });
 };
@@ -84,7 +89,8 @@ const returnLoan = async (req, res) => {
   if (!isOwnerOrAdmin(req, loan)) return res.status(403).send({ status: 'error', error: 'Este préstamo no te pertenece' });
   if (loan.returned) return res.status(400).send({ status: 'error', error: 'El libro ya fue devuelto' });
 
-  await loansService.update(loan._id, { returned: true, returnedAt: new Date() });
+  const returnedAt = new Date();
+  await loansService.update(loan._id, { returned: true, returnedAt });
   await booksService.update(loan.book, { available: true, borrower: null });
   // Si alguien lo esperaba, queda apartado para el primero de la lista.
   await assignHold(loan.book);
@@ -93,7 +99,16 @@ const returnLoan = async (req, res) => {
     const books = user.books.filter((entry) => String(entry._id) !== String(loan.book));
     await usersService.update(user._id, { books });
   }
-  res.send({ status: 'success', message: 'Book returned' });
+  // Devuelto tarde: no puede pedir ni reservar por tantos días como el atraso (hasta 30).
+  const book = await booksService.getBy({ _id: loan.book });
+  const late = await applyLateReturn({ userId: loan.user, loan, bookTitle: book?.title, returnedAt });
+  res.send({
+    status: 'success',
+    message: late
+      ? `Con ${late.days} ${late.days === 1 ? 'día' : 'días'} de atraso: no se pueden pedir ni reservar libros hasta el ${formatBlockDate(late.until)}`
+      : 'Book returned',
+    payload: late ? { lateDays: late.days, blockedUntil: late.until } : null,
+  });
 };
 
 // Renovar: LOAN_DAYS días más desde el vencimiento actual, una vez por préstamo, si no está
@@ -121,4 +136,12 @@ const renewLoan = async (req, res) => {
   res.send({ status: 'success', message: 'Loan renewed', payload: toPublicLoan(renewed) });
 };
 
-export default { createLoan, getAllLoans, getLoan, getMyLoans, renewLoan, returnLoan };
+// El personal levanta el bloqueo por atraso de un lector (por ejemplo, si el atraso tuvo un motivo).
+const liftReaderBlock = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.uid)) return res.status(404).send({ status: 'error', error: 'User not found' });
+  const lifted = await liftBlock(req.params.uid);
+  if (!lifted) return res.status(404).send({ status: 'error', error: 'Ese lector no tiene un bloqueo vigente' });
+  res.send({ status: 'success', message: 'Bloqueo levantado' });
+};
+
+export default { createLoan, getAllLoans, getLoan, getMyLoans, liftReaderBlock, renewLoan, returnLoan };

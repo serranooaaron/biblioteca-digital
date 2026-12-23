@@ -7,6 +7,7 @@ import bookModel from '../dao/models/Book.js';
 import loanRequestModel from '../dao/models/LoanRequest.js';
 import { booksService, loansService, reservationsService, usersService } from '../services/index.js';
 import { MAX_ACTIVE_LOANS, dueDateFrom } from './loans.js';
+import { borrowBlock } from './penalties.js';
 import { assignHold, isHeld, isHeldFor, releaseExpiredHolds } from './reservations.js';
 import { sendRequestDecisionEmail } from './libraryEmails.js';
 
@@ -86,6 +87,8 @@ export const createRequest = async ({ userId, bookId }) => {
   if (String(book.requestedBy) === String(user._id)) throw new RequestError(409, 'Ya solicitaste este libro: espera el OK de la biblioteca');
   if (!book.available) throw new RequestError(400, 'El libro no está disponible: puedes reservarlo');
   if (isHeld(book) && !isHeldFor(book, user._id)) throw new RequestError(409, 'Este libro está reservado para otro lector');
+  const blocked = await borrowBlock(user._id);
+  if (blocked) throw new RequestError(403, blocked);
   const pending = await loanRequestModel.countDocuments({ user: user._id, status: 'pendiente' });
   if (user.books.length + pending >= MAX_ACTIVE_LOANS) {
     throw new RequestError(400, `Puedes tener hasta ${MAX_ACTIVE_LOANS} libros a la vez, contando las solicitudes que esperan el OK`);
