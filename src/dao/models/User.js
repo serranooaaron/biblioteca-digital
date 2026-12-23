@@ -43,6 +43,12 @@ const schema = new mongoose.Schema({
     emailVerified: {
         type: Boolean
     },
+    // Último email de "Para leer después": como mucho uno cada 12 horas.
+    readingListNotifiedAt: {
+        type: Date,
+        default: null
+    },
+
     // Bloqueo por devolver tarde: hasta esta fecha no puede solicitar ni reservar libros
     // (ver src/utils/penalties.js). null: sin bloqueo.
     blockedUntil: {

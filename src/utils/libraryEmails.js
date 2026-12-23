@@ -112,6 +112,33 @@ export const requestDecisionEmail = ({ user, book, status, reason, dueDate, base
   return null;
 };
 
+// Libros de "Para leer después" que quedaron libres para pedir. Uno por lector con todos juntos.
+const MAX_LISTED = 10;
+export const readingListEmail = ({ user, books, base }) => {
+  const shown = books.slice(0, MAX_LISTED);
+  const rest = books.length - shown.length;
+  const one = books.length === 1;
+  return build(one
+    ? `"${books[0].title}" ya se puede pedir · Biblioteca Digital`
+    : `${books.length} libros de tu lista ya se pueden pedir · Biblioteca Digital`, {
+    preheader: one ? 'Está disponible en la biblioteca.' : 'Están disponibles en la biblioteca.',
+    badge: { label: 'Para leer después', tone: 'info' },
+    title: one ? 'Un libro de tu lista está disponible' : 'Libros de tu lista están disponibles',
+    greeting: `Hola, ${user.first_name}:`,
+    intro: [one
+      ? ['"', { strong: books[0].title }, '", que guardaste para leer después, ya se puede pedir.']
+      : 'Estos libros que guardaste para leer después ya se pueden pedir:'],
+    facts: shown.map((book) => ({ label: 'Libro', value: bookLabel(book) })),
+    body: [
+      ...(rest > 0 ? [`Y ${rest === 1 ? 'otro más' : `${rest} más`} en tu lista.`] : []),
+      'Están libres para cualquier lector: solicítalos pronto si los quieres.',
+    ],
+    cta: base ? { label: 'Ver mi lista', url: `${base}/para-leer` } : null,
+    note: 'Te escribimos porque tienes el aviso prendido en tu lista. Lo puedes apagar desde esa página.',
+    siteUrl: base,
+  });
+};
+
 // ----- Envíos: los usan los servicios, con los mismos argumentos que antes.
 
 export const sendHoldReadyEmail = ({ user, book, heldUntil }) =>
@@ -124,3 +151,6 @@ export const sendRequestDecisionEmail = ({ user, book, status, reason, dueDate }
   const email = requestDecisionEmail({ user, book, status, reason, dueDate, base: appUrl() });
   return email ? deliver(user, email) : null;
 };
+
+export const sendReadingListEmail = ({ user, books }) =>
+  deliver(user, readingListEmail({ user, books, base: appUrl() }));

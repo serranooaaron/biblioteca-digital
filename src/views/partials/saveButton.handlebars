@@ -1,0 +1,15 @@
+{{!-- Guardar para leer después (app.js lo prende y lo apaga). variant: "icon" sobre la tapa en el
+      catálogo, "full" en la página del libro. Sin sesión es un link al ingreso que vuelve acá. --}}
+{{#if @root.user}}
+  <button class="save-btn save-btn--{{variant}}" type="button" data-save-book="{{_id}}" aria-pressed="{{#if saved}}true{{else}}false{{/if}}"
+    {{#if (eq variant "icon")}}aria-label="Guardar para leer después: {{title}}" title="Guardar para leer después"{{/if}}>
+    <svg class="save-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" /></svg>
+    {{#if (eq variant "full")}}<span>Guardar para leer después</span>{{/if}}
+  </button>
+{{else}}
+  <a class="save-btn save-btn--{{variant}}" href="/login?next={{@root.loginNext}}"
+    {{#if (eq variant "icon")}}aria-label="Ingresa para guardar para leer después: {{title}}" title="Guardar para leer después"{{/if}}>
+    <svg class="save-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" /></svg>
+    {{#if (eq variant "full")}}<span>Guardar para leer después</span>{{/if}}
+  </a>
+{{/if}}

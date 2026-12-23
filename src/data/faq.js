@@ -107,6 +107,15 @@ export const buildFaq = () => [
         a: ['Sí, desde "Mis préstamos" o desde la página del libro. Tu lugar en la lista pasa a la siguiente persona.'],
         keywords: 'cancelar anular reserva',
       },
+      {
+        id: 'para-leer',
+        q: '¿Puedo guardar libros para leerlos más adelante?',
+        a: [
+          'Sí. Toca el marcador de la tapa en el catálogo, o "Guardar para leer después" en la página del libro. Tu lista está en el menú de tu cuenta, en "Para leer después".',
+          'Si un libro de tu lista está prestado o apartado, te avisamos por email cuando quede libre para pedirlo (como mucho un email cada 12 horas). Guardarlo no lo reserva: si lo quieres apenas se devuelva, anótate también en su lista de espera.',
+        ],
+        keywords: 'guardar lista deseos marcador despues aviso favorito',
+      },
     ],
   },
   {
