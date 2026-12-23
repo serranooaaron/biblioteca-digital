@@ -43,6 +43,17 @@ const schema = new mongoose.Schema({
     emailVerified: {
         type: Boolean
     },
+    // Bloqueo por devolver tarde: hasta esta fecha no puede solicitar ni reservar libros
+    // (ver src/utils/penalties.js). null: sin bloqueo.
+    blockedUntil: {
+        type: Date,
+        default: null
+    },
+    blockedReason: {
+        type: String,
+        default: null,
+        maxLength: 200
+    },
     books:{
         type:[
             {

@@ -96,7 +96,7 @@
           <label for="lend-user">Usuario</label>
           <select id="lend-user" name="uid" required>
             <option value="">Elegir usuario…</option>
-            {{#each users}}<option value="{{_id}}">{{first_name}} {{last_name}} · {{email}}</option>{{/each}}
+            {{#each users}}<option value="{{_id}}">{{first_name}} {{last_name}} · {{email}}{{#if blocked}} (bloqueado){{/if}}</option>{{/each}}
           </select>
         </div>
         <div class="field">
@@ -129,6 +129,25 @@
           </tbody>
         </table>
       </div>
+
+      {{!-- Bloqueo por atraso: quien devolvió tarde no pide ni reserva por tantos días como el atraso. --}}
+      <section class="blocked" aria-labelledby="blocked-title">
+        <h2 class="section__title" id="blocked-title">Lectores bloqueados</h2>
+        <p class="section__lead">Quien devuelve un libro tarde no puede pedir ni reservar durante tantos días como el atraso, hasta {{maxBlockDays}}. Si el atraso tuvo un motivo, puedes levantar el bloqueo.</p>
+        {{#if blocked.length}}
+          <ul class="blocked__list" data-blocked-list>
+            {{#each blocked}}
+              <li class="blocked__item">
+                <span class="blocked__who"><strong>{{first_name}} {{last_name}}</strong><small>{{email}}</small></span>
+                <span class="blocked__why">Hasta el {{untilLabel}}{{#if blockedReason}} · {{blockedReason}}{{/if}}</span>
+                <button class="btn btn--sm" type="button" data-lift-block="{{_id}}" data-name="{{first_name}} {{last_name}}">Levantar bloqueo</button>
+              </li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <p class="blocked__empty">Ningún lector está bloqueado.</p>
+        {{/if}}
+      </section>
     </section>
   {{/if}}
 

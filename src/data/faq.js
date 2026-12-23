@@ -2,6 +2,7 @@
 // reservas, plazos) salen de las mismas constantes que usa el sistema: si una regla cambia,
 // la respuesta cambia con ella y nunca lo contradice. La usa la página /ayuda.
 import { LOAN_DAYS, MAX_ACTIVE_LOANS, MAX_RENEWALS } from '../utils/loans.js';
+import { MAX_BLOCK_DAYS } from '../utils/penalties.js';
 import { HOLD_DAYS, MAX_RESERVATIONS } from '../utils/reservations.js';
 import { COMMENT_MAX } from '../dao/models/Review.js';
 import { RESET_MINUTES } from '../utils/passwordReset.js';
@@ -73,9 +74,10 @@ export const buildFaq = () => [
         id: 'vencido',
         q: '¿Qué pasa si me paso de la fecha?',
         a: [
-          'El préstamo figura como vencido y verás un aviso en todas las páginas hasta que lo devuelvas. Devuélvelo cuanto antes: otros lectores pueden estar esperándolo.',
+          'El préstamo figura como vencido y verás un aviso en todas las páginas hasta que lo devuelvas. Mientras tanto no puedes pedir ni reservar otros libros. Devuélvelo cuanto antes: otros lectores pueden estar esperándolo.',
+          `Al devolverlo tarde, quedas sin poder pedir ni reservar libros durante tantos días como el atraso (hasta ${MAX_BLOCK_DAYS}). Si el atraso tuvo un motivo, escríbenos: la biblioteca puede levantar el bloqueo.`,
         ],
-        keywords: 'vencido atrasado tarde multa',
+        keywords: 'vencido atrasado tarde multa bloqueo sancion suspension',
       },
     ],
   },

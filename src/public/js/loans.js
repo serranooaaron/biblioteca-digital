@@ -30,8 +30,9 @@ document.querySelector('[data-active-list]')?.addEventListener('click', async (e
 
   button.disabled = true;
   try {
-    await api(`/api/loans/${loan.dataset.loan}/return`, { method: 'PUT' });
-    reloadWith(`Devolviste “${title}”. ¡Gracias!`);
+    const result = await api(`/api/loans/${loan.dataset.loan}/return`, { method: 'PUT' });
+    // Devuelto tarde: el servidor dice hasta cuándo no puede pedir ni reservar.
+    reloadWith(result.payload?.lateDays ? `Devolviste “${title}”. ${result.message}.` : `Devolviste “${title}”. ¡Gracias!`);
   } catch (error) {
     toast(error.message, { type: 'error' });
     button.disabled = false;

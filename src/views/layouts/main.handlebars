@@ -65,6 +65,12 @@
       {{/unless}}
     {{/if}}
 
+    {{#if block}}
+      <p class="block-alert" role="status" data-block-alert>
+        <span class="container">No puedes pedir ni reservar libros hasta el {{date block.until}}{{#if block.reason}}: {{block.reason}}{{/if}}. Si crees que es un error, <a class="link" href="/ayuda?tema=prestamo#contacto">escríbenos</a>.</span>
+      </p>
+    {{/if}}
+
     {{#if readyHolds.length}}
       {{#unless (eq currentPath "/mis-prestamos")}}
         <a class="ready-alert" href="/mis-prestamos#reservas-title" data-ready-alert>

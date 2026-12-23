@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import BookDTO from '../dto/Book.dto.js';
 import { booksService, reservationsService } from '../services/index.js';
 import { MAX_RESERVATIONS, assignHold, isHeldFor, isHeld, positionOf, releaseExpiredHolds } from '../utils/reservations.js';
+import { borrowBlock } from '../utils/penalties.js';
 
 const BOOK_FIELDS = 'title author publishedYear cover available heldFor heldUntil';
 
@@ -45,6 +46,8 @@ const reserveBook = async (req, res) => {
   if (await reservationsService.getBy({ book: book._id, user: req.user.id })) {
     return res.status(409).send({ status: 'error', error: 'Ya estás en la lista de espera de este libro' });
   }
+  const blocked = await borrowBlock(req.user.id);
+  if (blocked) return res.status(403).send({ status: 'error', error: blocked });
   if ((await reservationsService.count({ user: req.user.id })) >= MAX_RESERVATIONS) {
     return res.status(400).send({ status: 'error', error: `Puedes tener hasta ${MAX_RESERVATIONS} reservas a la vez` });
   }

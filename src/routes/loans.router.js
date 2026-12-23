@@ -13,5 +13,7 @@ router.get('/:lid', asyncHandler(loansController.getLoan));
 router.post('/:uid/:bid', requireStaff, asyncHandler(loansController.createLoan));
 router.put('/:lid/return', asyncHandler(loansController.returnLoan));
 router.put('/:lid/renew', asyncHandler(loansController.renewLoan));
+// El personal levanta el bloqueo por atraso de un lector.
+router.delete('/blocks/:uid', requireStaff, asyncHandler(loansController.liftReaderBlock));
 
 export default router;
