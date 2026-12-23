@@ -12,6 +12,7 @@
     "dev": "nodemon src/app.js",
     "test": "mocha \"test/**/*.test.js\" --reporter spec",
     "dev:memory": "node scripts/dev-memory.js",
+    "emails:preview": "node scripts/preview-emails.js",
     "seed": "node scripts/seed.js"
   },
   "keywords": [],

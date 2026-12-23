@@ -4,7 +4,8 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import emailVerificationModel from '../dao/models/EmailVerification.js';
 import userModel from '../dao/models/User.js';
-import { appUrl, escapeHtml, mailer } from './mailer.js';
+import { appUrl, mailer } from './mailer.js';
+import { renderEmail } from './emailLayout.js';
 
 export const VERIFY_HOURS = 48;
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
@@ -14,6 +15,22 @@ const hashToken = (token) => crypto.createHash('sha256').update(token).digest('h
 // Solo una cuenta creada con emailVerified: false está sin confirmar. Las cuentas que ya
 // existían antes de este cambio no tienen el campo y cuentan como confirmadas.
 export const isEmailVerified = (user) => user?.emailVerified !== false;
+
+// Asunto y contenido del email (sin tocar la base): lo usa también scripts/preview-emails.js.
+export const verificationEmail = ({ user, link, base }) => {
+  const { html, text } = renderEmail({
+    preheader: `Un clic y listo: el link vence en ${VERIFY_HOURS} horas.`,
+    badge: { label: 'Falta un paso', tone: 'wait' },
+    title: 'Confirma tu email',
+    greeting: `Hola, ${user.first_name}:`,
+    intro: ['Confirma tu email para poder pedir libros prestados y reservarlos.'],
+    body: [`El link vence en ${VERIFY_HOURS} horas y sirve una sola vez.`],
+    cta: { label: 'Confirmar mi email', url: link },
+    note: 'Si no creaste una cuenta en Biblioteca Digital, ignora este email.',
+    siteUrl: base,
+  });
+  return { subject: 'Confirma tu email · Biblioteca Digital', html, text };
+};
 
 // Crea un link nuevo (borrando los anteriores de esa cuenta) y envía el email.
 export const sendVerificationEmail = async (user) => {
@@ -28,13 +45,10 @@ export const sendVerificationEmail = async (user) => {
   });
 
   const link = `${base}/verificar?token=${token}`;
-  const greeting = `Hola, ${user.first_name}:`;
   await mailer.send({
     to: user.email,
     name: `${user.first_name} ${user.last_name}`,
-    subject: 'Confirma tu email · Biblioteca Digital',
-    text: `${greeting}\n\nConfirma tu email para poder pedir libros prestados y reservarlos. Entra a este link (vence en ${VERIFY_HOURS} horas):\n${link}\n\nSi no creaste una cuenta en Biblioteca Digital, ignora este email.`,
-    html: `<p>${escapeHtml(greeting)}</p><p>Confirma tu email para poder pedir libros prestados y reservarlos. El link vence en ${VERIFY_HOURS} horas.</p><p><a href="${escapeHtml(link)}">Confirmar mi email</a></p><p>Si no creaste una cuenta en Biblioteca Digital, ignora este email.</p>`,
+    ...verificationEmail({ user, link, base }),
   });
 };
 

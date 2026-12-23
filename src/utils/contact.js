@@ -1,5 +1,6 @@
 // Formulario de contacto: temas, límites, validación y el aviso por email al equipo que responde.
-import { escapeHtml, mailer } from './mailer.js';
+import { appUrl, mailer } from './mailer.js';
+import { renderEmail } from './emailLayout.js';
 
 // Cada tema llega a quien se encarga: la selección de libros o el responsable de préstamos.
 // envKey: variable con el email de ese equipo; si falta, se usa CONTACT_EMAIL y después MAIL_FROM.
@@ -44,21 +45,39 @@ export const recipientFor = (topic) => {
   return candidates.map(clean).find(isEmail) ?? null;
 };
 
+// Asunto y contenido del aviso al equipo (sin tocar la base): lo usa también scripts/preview-emails.js.
+export const contactTeamEmail = ({ contact, base }) => {
+  const topic = CONTACT_TOPICS[contact.topic];
+  const { html, text } = renderEmail({
+    preheader: `${contact.name} escribió desde el formulario de contacto.`,
+    badge: { label: topic.label, tone: 'info' },
+    title: 'Llegó un mensaje nuevo',
+    greeting: `Hola, equipo de ${topic.team}:`,
+    intro: [[{ strong: contact.name }, ` (${contact.email}) escribió desde el formulario de contacto.`]],
+    facts: [
+      { label: 'Tema', value: topic.label },
+      { label: 'De', value: `${contact.name} <${contact.email}>` },
+      { label: 'Cuenta', value: contact.user ? 'Enviado con la sesión iniciada.' : 'Enviado sin cuenta: el email no está verificado.' },
+    ],
+    quote: contact.message,
+    body: ['Responde este email para escribirle. En el panel, pestaña Mensajes, márcalo como respondido.'],
+    cta: base ? { label: 'Abrir los mensajes del panel', url: `${base}/admin?tab=mensajes` } : null,
+    siteUrl: base,
+  });
+  return { subject: `${topic.label}: ${contact.name}`.slice(0, 150), html, text };
+};
+
 // Aviso al equipo. "Responder" en el cliente de correo le escribe directo a quien consultó (replyTo).
 // Nunca se envía un email a la dirección que escribió la persona: el formulario no puede usarse
 // para mandarle correo a un tercero desde la biblioteca.
 export const notifyTeam = async (contact) => {
   const to = recipientFor(contact.topic);
   if (!to) return false;
-  const topic = CONTACT_TOPICS[contact.topic];
-  const lines = [`Tema: ${topic.label}`, `De: ${contact.name} <${contact.email}>`, contact.user ? 'Enviado con la sesión iniciada.' : 'Enviado sin cuenta: el email no está verificado.'];
   await mailer.send({
     to,
-    name: topic.team,
+    name: CONTACT_TOPICS[contact.topic].team,
     replyTo: { email: contact.email, name: contact.name },
-    subject: `${topic.label}: ${contact.name}`.slice(0, 150),
-    text: `${lines.join('\n')}\n\n${contact.message}\n\nResponde este email para escribirle. En el panel, pestaña Mensajes, márcalo como respondido.`,
-    html: `${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}<blockquote style="white-space:pre-line;border-left:3px solid #2f8a73;margin:16px 0;padding-left:12px">${escapeHtml(contact.message)}</blockquote><p>Responde este email para escribirle. En el panel, pestaña Mensajes, márcalo como respondido.</p>`,
+    ...contactTeamEmail({ contact, base: appUrl() }),
   });
   return true;
 };
