@@ -10,7 +10,7 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 ### Qué cambió
 
 - Quien devuelve un libro tarde no puede pedir ni reservar libros durante tantos días como días de atraso tuvo, con un máximo de 30. Mientras tenga un préstamo vencido sin devolver, tampoco.
-- Al devolver tarde, el aviso dice cuántos días de atraso hubo y hasta cuándo dura el bloqueo. Mientras dura, todas las páginas muestran un aviso, y "Solicitar" y "Reservar" quedan deshabilitados con el motivo (también la acción de la tapa).
+- Al devolver tarde, el aviso dice cuántos días de atraso hubo y hasta cuándo dura el bloqueo. Mientras dura, todas las páginas muestran un aviso, y "Solicitar" y "Reservar" quedan deshabilitados con el motivo (también la acción de la tapa y una reserva lista en "Mis préstamos").
 - En la pestaña Préstamos del panel, el personal ve los lectores bloqueados, con hasta cuándo y por qué, y puede levantar el bloqueo. Al registrar un préstamo en el mostrador, los bloqueados aparecen marcados y el préstamo se rechaza hasta levantar el bloqueo.
 
 ### Piezas
@@ -40,7 +40,7 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ### Tests
 
-`test/penalties.test.js` (11): bloqueo por días de atraso y su mensaje, devolución a tiempo, tope de 30 días y bloqueo más largo que no se acorta, devolución registrada por el personal, rechazo al solicitar, reservar y en el mostrador, préstamo vencido sin devolver, bloqueo vencido, levantar el bloqueo (permisos y repetido), el aviso y los botones deshabilitados, la lista del panel, y el conteo de días.
+`test/penalties.test.js` (12): bloqueo por días de atraso y su mensaje, devolución a tiempo, tope de 30 días y bloqueo más largo que no se acorta, devolución registrada por el personal, rechazo al solicitar, reservar y en el mostrador, préstamo vencido sin devolver, bloqueo vencido, levantar el bloqueo (permisos y repetido), el aviso y los botones deshabilitados, la lista del panel, y el conteo de días.
 
 ---
 

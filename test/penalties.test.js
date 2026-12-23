@@ -161,6 +161,22 @@ describe('Bloqueo por atraso', function () {
     expect(page).to.match(/data-borrow\s+disabled title="No puedes pedir ni reservar libros hasta el/);
   });
 
+  it('en Mis préstamos, una reserva lista tampoco se puede solicitar mientras dura el bloqueo', async function () {
+    const reader = await loginAs(requester, 'user');
+    const other = await loginAs(requester, 'user');
+    // El otro lector tiene el libro; este se anota y, al devolverse, queda apartado para él.
+    const book = await createBook('El Aleph');
+    const { body } = await borrowAs(requester, other, book._id);
+    await requester.post(`/api/reservations/${book._id}`).set('Cookie', reader.cookie).expect(201);
+    await giveBack(other, body.payload).expect(200);
+
+    const before = (await requester.get('/mis-prestamos').set('Cookie', reader.cookie).expect(200)).text;
+    expect(before).to.match(/data-borrow\s*>Solicitar/);
+    await userModel.updateOne({ _id: reader.user._id }, { $set: { blockedUntil: new Date(Date.now() + 3 * DAY), blockedReason: 'atraso' } });
+    const after = (await requester.get('/mis-prestamos').set('Cookie', reader.cookie).expect(200)).text;
+    expect(after).to.match(/data-borrow\s+disabled title="No puedes pedir ni reservar libros hasta el/);
+  });
+
   it('el panel de préstamos lista a los bloqueados y los marca al registrar un préstamo', async function () {
     const reader = await loginAs(requester, 'user');
     const staff = await loginAs(requester, 'ayudante');
