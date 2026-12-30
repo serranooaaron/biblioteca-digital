@@ -1,5 +1,7 @@
 // Helpers disponibles en todas las vistas de Handlebars.
-const dateFormatter = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric' });
+import { dayFormat } from './libraryDay.js';
+
+const formatDate = dayFormat({ day: 'numeric', month: 'short', year: 'numeric' });
 const ratingFormatter = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // Tono estable a partir de un texto: cada libro sin portada tiene siempre el mismo color.
@@ -17,7 +19,7 @@ export default {
       .join('')
       .slice(0, 2)
       .toUpperCase(),
-  date: (value) => (value ? dateFormatter.format(new Date(value)) : ''),
+  date: (value) => (value ? formatDate(value) : ''),
   coverHue: (title) => hueFrom(title),
   encode: (value) => encodeURIComponent(value ?? ''),
   json: (value) => JSON.stringify(value),

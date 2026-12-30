@@ -5,6 +5,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../src/app.js';
 import { usersService, booksService, loansService } from '../src/services/index.js';
 import { borrowAs, loginAs } from './helpers/auth.js';
+import { endOfDay } from '../src/utils/libraryDay.js';
 
 const { expect } = chai;
 const requester = supertest(app);
@@ -115,7 +116,7 @@ describe('Loans router integration tests', function () {
 
       expect(loan.daysLeft).to.equal(14);
       expect(loan.overdue).to.equal(false);
-      expect(new Date(loan.dueDate).getHours()).to.equal(23);
+      expect(loan.dueDate).to.equal(endOfDay(new Date(), 14).toISOString());
     });
 
     it('marca como vencido un préstamo pasada su fecha', async function () {
