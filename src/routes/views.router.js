@@ -25,6 +25,7 @@ import { ROLES, assignableRoles, isAdminRole, isStaff } from '../utils/roles.js'
 import { MAX_READING_LIST, isFreeForAll, listOf, savedIdsOf } from '../utils/readingList.js';
 
 import { MAX_BLOCK_DAYS, activeBlock, blockedReaders } from '../utils/penalties.js';
+import { safeNext } from '../utils/nextPath.js';
 import userModel from '../dao/models/User.js';
 
 const router = Router();
@@ -390,12 +391,8 @@ router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
   });
 }));
 
-// Solo se aceptan rutas internas como destino tras el login (evita redirecciones abiertas a otros sitios).
-const safeNext = (value) =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/catalogo';
-
 const authPage = (view, title) => (req, res) => {
-  const next = safeNext(req.query.next);
+  const next = safeNext(req.query.next, '/catalogo');
   if (req.user) return res.redirect(next);
   // El registro muestra la lista de requisitos de la contraseña desde el primer momento.
   return res.render(view, { title, next, maxLoans: MAX_ACTIVE_LOANS, passwordRules: passwordChecks('').map(({ id, label }) => ({ id, label })) });

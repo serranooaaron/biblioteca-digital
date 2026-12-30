@@ -5,6 +5,37 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## Destino después de ingresar (29/12/2026)
+
+### Qué cambió
+
+Un enlace al ingreso con el destino escrito de cierta forma (`/login?next=/\sitio.com`) llevaba a otro sitio después de poner la contraseña. Ahora solo se vuelve a páginas propias; con cualquier otro destino se va a `/catalogo`.
+
+### Piezas
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `safeNext` | `src/utils/nextPath.js` | Devuelve el destino si es una página de este sitio, o el de reemplazo |
+| Ingreso y registro | `src/routes/views.router.js` | La usan para el formulario (`data-next`) y para redirigir a quien ya tiene la sesión iniciada |
+
+### Cómo funciona
+
+1. El destino tiene que ser un texto que empiece con `/`, sin barras invertidas ni caracteres de control.
+2. Se resuelve con `URL`, que sigue las mismas reglas que el navegador, contra una dirección inventada. Si el origen cambió, el destino era de otro sitio.
+3. Se devuelve el texto tal como llegó, con sus filtros y tildes.
+
+### Por qué así
+
+- **Mirar las primeras letras no alcanzaba:** antes se pedía que empezara con `/` y no con `//`. El navegador toma `\` como `/` y saltea tabulaciones y saltos de línea, así que `/\sitio.com` termina siendo `//sitio.com`, otro sitio.
+- **Importa aunque no se robe nada en el momento:** el enlace empieza en nuestra dirección y la persona acaba de ingresar. Una copia de la página que diga "contraseña incorrecta" se la puede sacar.
+- **Se rechaza en vez de corregir:** las páginas propias siempre llegan bien codificadas, así que un destino raro no es de un uso normal.
+
+### Tests
+
+`test/nextPath.test.js` (15): doce formas de apuntar a otro sitio, en el ingreso, en el registro y con la sesión iniciada; páginas propias con filtros y tildes; y destinos vacíos, repetidos o que no son texto.
+
+---
+
 ## Bloqueo por atraso (23/12/2026)
 
 ### Qué cambió
