@@ -3,6 +3,7 @@
 // Corre al iniciar el servidor y cada hora (mientras el servicio está despierto).
 import mongoose from 'mongoose';
 import loanModel from '../dao/models/Loan.js';
+import { endOfDay } from './libraryDay.js';
 import { LOAN_DAYS, loanStatus } from './loans.js';
 import { sendDueReminderEmail } from './libraryEmails.js';
 
@@ -10,16 +11,9 @@ export const REMINDER_DAYS = 2;
 const BATCH = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Fin del día REMINDER_DAYS a partir de hoy: los préstamos que vencen hasta entonces.
-const reminderLimit = (now) => {
-  const limit = new Date(now);
-  limit.setDate(limit.getDate() + REMINDER_DAYS);
-  limit.setHours(23, 59, 59, 999);
-  return limit;
-};
-
 export const sendDueReminders = async (now = new Date()) => {
-  const limit = reminderLimit(now);
+  // Los préstamos que vencen hasta el final del día REMINDER_DAYS a partir de hoy.
+  const limit = endOfDay(now, REMINDER_DAYS);
   // Los préstamos anteriores a dueDate se calculan desde la fecha en que se pidieron.
   // Los operadores los arma el servidor: se marcan como confiables para sanitizeFilter.
   const due = await loanModel.find({

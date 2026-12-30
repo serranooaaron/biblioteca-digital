@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import bookModel from '../dao/models/Book.js';
 import loanRequestModel from '../dao/models/LoanRequest.js';
 import { booksService, loansService, reservationsService, usersService } from '../services/index.js';
+import { endOfDay } from './libraryDay.js';
 import { MAX_ACTIVE_LOANS, dueDateFrom } from './loans.js';
 import { borrowBlock } from './penalties.js';
 import { assignHold, isHeld, isHeldFor, releaseExpiredHolds } from './reservations.js';
@@ -21,12 +22,7 @@ export class RequestError extends Error {
 }
 
 // La solicitud espera hasta el final del día número REQUEST_DAYS, como los apartados.
-export const requestExpiresFrom = (start = new Date()) => {
-  const until = new Date(start);
-  until.setDate(until.getDate() + REQUEST_DAYS);
-  until.setHours(23, 59, 59, 999);
-  return until;
-};
+export const requestExpiresFrom = (start = new Date()) => endOfDay(start, REQUEST_DAYS);
 
 // Solicitudes pendientes de un lector: cuentan para el tope de libros a la vez.
 export const pendingRequestsOf = (userId) => loanRequestModel.find({ user: userId, status: 'pendiente' }).lean();

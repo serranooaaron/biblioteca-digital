@@ -7,6 +7,7 @@ import loanModel from '../src/dao/models/Loan.js';
 import { booksService, reservationsService } from '../src/services/index.js';
 import { LOAN_DAYS, dueDateFrom, renewalBlock } from '../src/utils/loans.js';
 import { borrowAs, loginAs } from './helpers/auth.js';
+import { endOfDay } from '../src/utils/libraryDay.js';
 
 const { expect } = chai;
 const requester = supertest(app);
@@ -81,9 +82,7 @@ describe('Renovar un préstamo', function () {
     const overdue = await renew(loan, reader.cookie).expect(409);
     expect(overdue.body.error).to.include('vencido');
 
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
-    await loanModel.updateOne({ _id: loan._id }, { dueDate: today });
+    await loanModel.updateOne({ _id: loan._id }, { dueDate: endOfDay() });
     await renew(loan, reader.cookie).expect(200);
   });
 

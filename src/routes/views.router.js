@@ -24,7 +24,7 @@ import loanRequestModel, { REQUEST_REASON_MAX } from '../dao/models/LoanRequest.
 import { ROLES, assignableRoles, isAdminRole, isStaff } from '../utils/roles.js';
 import { MAX_READING_LIST, isFreeForAll, listOf, savedIdsOf } from '../utils/readingList.js';
 
-import { MAX_BLOCK_DAYS, activeBlock, blockedReaders } from '../utils/penalties.js';
+import { MAX_BLOCK_DAYS, activeBlock, blockedReaders, formatBlockDate } from '../utils/penalties.js';
 import { safeNext } from '../utils/nextPath.js';
 import userModel from '../dao/models/User.js';
 
@@ -54,7 +54,7 @@ router.use(asyncHandler(async (req, res, next) => {
     res.locals.readyHolds = ready;
     // Bloqueo por atraso (o un préstamo vencido): "Solicitar" y "Reservar" se muestran deshabilitados con el motivo.
     res.locals.block = activeBlock(me);
-    if (res.locals.block) res.locals.borrowBlocked = `No puedes pedir ni reservar libros hasta el ${new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' }).format(new Date(res.locals.block.until))}`;
+    if (res.locals.block) res.locals.borrowBlocked = `No puedes pedir ni reservar libros hasta el ${formatBlockDate(res.locals.block.until)}`;
     else if (res.locals.overdueCount) res.locals.borrowBlocked = 'Tienes un préstamo vencido: devuélvelo para pedir o reservar otro libro';
   }
   next();
@@ -332,7 +332,6 @@ router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
   // Lectores bloqueados por atraso: se listan en Préstamos y se marcan al registrar un préstamo.
   const blocked = tab === 'prestamos' ? await blockedReaders() : [];
   const blockedIds = new Set(blocked.map((user) => String(user._id)));
-  const blockDate = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' });
 
   const currentLoans = activeLoans
     .filter((loan) => loan.user && loan.book)
@@ -364,7 +363,7 @@ router.get('/admin', requireStaff, asyncHandler(async (req, res) => {
     // Los apartados no se ofrecen para prestar a mano: esperan al lector de la lista.
     availableBooks: books.filter((book) => book.available && !BookDTO.getPublicFrom(book).held),
     activeLoans: currentLoans,
-    blocked: blocked.map((user) => ({ ...user, untilLabel: blockDate.format(new Date(user.blockedUntil)) })),
+    blocked: blocked.map((user) => ({ ...user, untilLabel: formatBlockDate(user.blockedUntil) })),
     maxBlockDays: MAX_BLOCK_DAYS,
     // Cada fila ofrece solo los roles que quien mira puede dar; si no puede tocar a esa cuenta, el
     // selector queda deshabilitado (un administrador no cambia a otro administrador ni al admin dev).
