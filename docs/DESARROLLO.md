@@ -23,11 +23,42 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ### Límite conocido
 
-`minimatch` `11.0.13` tiene otro aviso, [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr): un patrón armado a propósito puede trabar el proceso. Se corrige en `11.0.25`, publicada el 25/12/2026 y que además pide versiones más nuevas de `brace-expansion` y `@isaacs/nonrecursive-glob-match`. Para explotarlo hay que elegir el patrón, y acá los patrones son fijos.
+`minimatch` `11.0.13` tiene otro aviso, [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr): un patrón armado a propósito puede trabar el proceso. Se corrige en `11.0.25`, publicada el 25/12/2026 y que además pide versiones más nuevas de `brace-expansion` y `@isaacs/nonrecursive-glob-match`. Para explotarlo hay que elegir el patrón, y acá los patrones son fijos. Hasta subir esa versión, `npm audit --omit=dev` lo muestra como moderado.
 
 ### Tests
 
-- Suite completa sobre `mongodb-memory-server`: 270 tests en verde, incluido `test/security.test.js` con los operadores rechazados por `sanitizeFilter`.
+- Suite completa sobre `mongodb-memory-server`: 285 tests en verde, incluido `test/security.test.js` con los operadores rechazados por `sanitizeFilter`.
+
+---
+
+## Destino después de ingresar (29/12/2026)
+
+### Qué cambió
+
+Un enlace al ingreso con el destino escrito de cierta forma (`/login?next=/\sitio.com`) llevaba a otro sitio después de poner la contraseña. Ahora solo se vuelve a páginas propias; con cualquier otro destino se va a `/catalogo`.
+
+### Piezas
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `safeNext` | `src/utils/nextPath.js` | Devuelve el destino si es una página de este sitio, o el de reemplazo |
+| Ingreso y registro | `src/routes/views.router.js` | La usan para el formulario (`data-next`) y para redirigir a quien ya tiene la sesión iniciada |
+
+### Cómo funciona
+
+1. El destino tiene que ser un texto que empiece con `/`, sin barras invertidas ni caracteres de control.
+2. Se resuelve con `URL`, que sigue las mismas reglas que el navegador, contra una dirección inventada. Si el origen cambió, el destino era de otro sitio.
+3. Se devuelve el texto tal como llegó, con sus filtros y tildes.
+
+### Por qué así
+
+- **Mirar las primeras letras no alcanzaba:** antes se pedía que empezara con `/` y no con `//`. El navegador toma `\` como `/` y saltea tabulaciones y saltos de línea, así que `/\sitio.com` termina siendo `//sitio.com`, otro sitio.
+- **Importa aunque no se robe nada en el momento:** el enlace empieza en nuestra dirección y la persona acaba de ingresar. Una copia de la página que diga "contraseña incorrecta" se la puede sacar.
+- **Se rechaza en vez de corregir:** las páginas propias siempre llegan bien codificadas, así que un destino raro no es de un uso normal.
+
+### Tests
+
+`test/nextPath.test.js` (15): doce formas de apuntar a otro sitio, en el ingreso, en el registro y con la sesión iniciada; páginas propias con filtros y tildes; y destinos vacíos, repetidos o que no son texto.
 
 ---
 

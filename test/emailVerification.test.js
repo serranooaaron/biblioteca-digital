@@ -78,7 +78,8 @@ describe('Confirmar el email', function () {
       console.error = (message) => errors.push(message);
       try {
         await requester.post('/api/sessions/register').send({ first_name: 'Ana', last_name: 'Sosa', email: 'ana@example.com', password: randomPassword() }).expect(201);
-        await new Promise((resolve) => setTimeout(resolve, 80));
+        // El email sale después de responder: se espera el aviso, sin apostar a cuánto tarda.
+        for (let waited = 0; !errors.length && waited < 3000; waited += 20) await new Promise((resolve) => setTimeout(resolve, 20));
       } finally {
         console.error = originalError;
       }
