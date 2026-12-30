@@ -17,7 +17,6 @@ import { borrowAs, loginAs } from './helpers/auth.js';
 
 const { expect } = chai;
 const requester = supertest(app);
-const DAY = 24 * 60 * 60 * 1000;
 const originalSend = mailer.send;
 let sent;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 80));
@@ -142,7 +141,10 @@ describe('Solicitudes de préstamo y roles', function () {
 
       const loan = await loanModel.findById(res.body.payload.loan).lean();
       expect(String(loan.user)).to.equal(String(reader.user._id));
-      expect(Math.round((loan.dueDate - Date.now()) / DAY)).to.be.within(LOAN_DAYS - 1, LOAN_DAYS);
+      // Por días de calendario: contar horas da un día de más si el préstamo se aprueba a la mañana.
+      const dueDay = new Date();
+      dueDay.setDate(dueDay.getDate() + LOAN_DAYS);
+      expect(loan.dueDate.toDateString()).to.equal(dueDay.toDateString());
       const stored = await bookModel.findById(book._id).lean();
       expect(String(stored.borrower)).to.equal(String(reader.user._id));
       expect(stored.requestedBy).to.equal(null);
