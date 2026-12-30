@@ -1,18 +1,14 @@
 import mongoose from 'mongoose';
 import bookModel from '../dao/models/Book.js';
 import { booksService, reservationsService, usersService } from '../services/index.js';
+import { endOfDay } from './libraryDay.js';
 import { sendHoldReadyEmail } from './libraryEmails.js';
 
 export const HOLD_DAYS = 3;
 export const MAX_RESERVATIONS = 3;
 
 // El apartado dura hasta el final del día número HOLD_DAYS, igual que el vencimiento de los préstamos.
-export const holdUntilFrom = (start = new Date()) => {
-  const until = new Date(start);
-  until.setDate(until.getDate() + HOLD_DAYS);
-  until.setHours(23, 59, 59, 999);
-  return until;
-};
+export const holdUntilFrom = (start = new Date()) => endOfDay(start, HOLD_DAYS);
 
 export const isHeld = (book, now = new Date()) => Boolean(book.heldFor && book.heldUntil && new Date(book.heldUntil) > now);
 export const isHeldFor = (book, userId, now = new Date()) => isHeld(book, now) && String(book.heldFor) === String(userId);

@@ -9,6 +9,7 @@ import loanRequestModel from '../src/dao/models/LoanRequest.js';
 import userModel from '../src/dao/models/User.js';
 import { booksService, reservationsService } from '../src/services/index.js';
 import { REQUEST_DAYS, expireLoanRequests } from '../src/utils/loanRequests.js';
+import { endOfDay } from '../src/utils/libraryDay.js';
 import { LOAN_DAYS } from '../src/utils/loans.js';
 import { promoteAdminDev } from '../src/data/adminDev.js';
 import { mailer } from '../src/utils/mailer.js';
@@ -58,10 +59,7 @@ describe('Solicitudes de préstamo y roles', function () {
       expect(String(stored.requestedBy)).to.equal(String(reader.user._id));
       const pending = await pendingOf(book);
       expect(String(pending._id)).to.equal(String(res.body.payload._id));
-      const expected = new Date();
-      expected.setDate(expected.getDate() + REQUEST_DAYS);
-      expected.setHours(23, 59, 59, 999);
-      expect(pending.expiresAt.getTime()).to.equal(expected.getTime());
+      expect(pending.expiresAt.getTime()).to.equal(endOfDay(new Date(), REQUEST_DAYS).getTime());
       // Todavía no hay préstamo: lo crea la aprobación.
       expect(await loanModel.countDocuments()).to.equal(0);
     });
@@ -141,10 +139,7 @@ describe('Solicitudes de préstamo y roles', function () {
 
       const loan = await loanModel.findById(res.body.payload.loan).lean();
       expect(String(loan.user)).to.equal(String(reader.user._id));
-      // Por días de calendario: contar horas da un día de más si el préstamo se aprueba a la mañana.
-      const dueDay = new Date();
-      dueDay.setDate(dueDay.getDate() + LOAN_DAYS);
-      expect(loan.dueDate.toDateString()).to.equal(dueDay.toDateString());
+      expect(loan.dueDate.getTime()).to.equal(endOfDay(new Date(), LOAN_DAYS).getTime());
       const stored = await bookModel.findById(book._id).lean();
       expect(String(stored.borrower)).to.equal(String(reader.user._id));
       expect(stored.requestedBy).to.equal(null);

@@ -7,10 +7,11 @@ import loanModel from '../src/dao/models/Loan.js';
 import loanRequestModel from '../src/dao/models/LoanRequest.js';
 import userModel from '../src/dao/models/User.js';
 import { booksService } from '../src/services/index.js';
-import { MAX_BLOCK_DAYS, lateDays } from '../src/utils/penalties.js';
+import { MAX_BLOCK_DAYS, formatBlockDate, lateDays } from '../src/utils/penalties.js';
 import { mailer } from '../src/utils/mailer.js';
 import { loginLimiter } from '../src/utils/loginLimiter.js';
 import { borrowAs, loginAs } from './helpers/auth.js';
+import { daysBetween, endOfDay } from '../src/utils/libraryDay.js';
 
 const { expect } = chai;
 const requester = supertest(app);
@@ -52,14 +53,14 @@ describe('Bloqueo por atraso', function () {
   };
   const giveBack = (who, loanId) => requester.put(`/api/loans/${loanId}/return`).set('Cookie', who.cookie);
   const blockOf = async (reader) => (await userModel.findById(reader.user._id).lean()).blockedUntil;
-  const daysUntil = (date) => Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY);
+  const daysUntil = (date) => daysBetween(new Date(), date);
 
   it('devolver tarde bloquea tantos días como el atraso, y lo dice', async function () {
     const reader = await loginAs(requester, 'user');
     const { loanId } = await lateLoan(reader, 4, 'Rayuela');
     const res = await giveBack(reader, loanId).expect(200);
     expect(res.body.payload.lateDays).to.equal(4);
-    expect(res.body.message).to.equal(`Con 4 días de atraso: no se pueden pedir ni reservar libros hasta el ${new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' }).format(await blockOf(reader))}`);
+    expect(res.body.message).to.equal(`Con 4 días de atraso: no se pueden pedir ni reservar libros hasta el ${formatBlockDate(await blockOf(reader))}`);
     const until = await blockOf(reader);
     expect(daysUntil(until)).to.equal(4);
     const stored = await userModel.findById(reader.user._id).lean();
@@ -187,8 +188,7 @@ describe('Bloqueo por atraso', function () {
   });
 
   it('cuenta los días de atraso por días de calendario', function () {
-    const due = new Date();
-    due.setHours(23, 59, 59, 999);
+    const due = endOfDay();
     expect(lateDays({ dueDate: due }, new Date(due.getTime() - 1000))).to.equal(0);
     expect(lateDays({ dueDate: due }, new Date(due.getTime() + 2 * 60 * 1000))).to.equal(1);
     expect(lateDays({ dueDate: due }, new Date(due.getTime() + 3 * DAY))).to.equal(3);

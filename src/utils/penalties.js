@@ -9,20 +9,12 @@
 import mongoose from 'mongoose';
 import loanModel from '../dao/models/Loan.js';
 import userModel from '../dao/models/User.js';
+import { dayFormat, endOfDay } from './libraryDay.js';
 import { loanStatus } from './loans.js';
 
 export const MAX_BLOCK_DAYS = 30;
 
-const dateFormatter = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' });
-export const formatBlockDate = (value) => dateFormatter.format(new Date(value));
-
-// El bloqueo termina al final del día: "hasta el 12 de enero" incluye el 12.
-const endOfDayAfter = (from, days) => {
-  const until = new Date(from);
-  until.setDate(until.getDate() + days);
-  until.setHours(23, 59, 59, 999);
-  return until;
-};
+export const formatBlockDate = dayFormat({ day: 'numeric', month: 'long' });
 
 // Días de atraso de un préstamo devuelto en `returnedAt` (0 si se devolvió a tiempo).
 // Acepta el préstamo como documento de Mongoose o como objeto plano.
@@ -41,7 +33,8 @@ export const applyLateReturn = async ({ userId, loan, bookTitle, returnedAt = ne
   const days = lateDays(loan, returnedAt);
   if (days <= 0) return null;
   const blockDays = Math.min(days, MAX_BLOCK_DAYS);
-  const until = endOfDayAfter(returnedAt, blockDays);
+  // Termina al final del día: "hasta el 12 de enero" incluye el 12.
+  const until = endOfDay(returnedAt, blockDays);
   // Condicional: si ya tenía un bloqueo que termina después, no se acorta.
   await userModel.updateOne(
     { _id: userId, $or: [{ blockedUntil: null }, { blockedUntil: mongoose.trusted({ $lt: until }) }] },

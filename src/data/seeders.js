@@ -6,6 +6,7 @@ import reservationModel from '../dao/models/Reservation.js';
 import loanRequestModel from '../dao/models/LoanRequest.js';
 import books from './books.js';
 import { createHash } from '../utils/index.js';
+import { endOfDay } from '../utils/libraryDay.js';
 
 // Carga los libros por título y autor (no duplica si se corre varias veces).
 const EDITION_FIELDS = ['isbn', 'publisher', 'coverId', 'openLibraryWork', 'openLibraryEdition', 'genres'];
@@ -35,10 +36,7 @@ export const seedBooks = async () => {
 // Registra un préstamo de ejemplo con el vencimiento a tantos días de hoy (negativo = vencido).
 export const seedLoan = async ({ user, title, daysLeft }) => {
   const book = await bookModel.findOne({ title });
-  const dueDate = new Date();
-  dueDate.setDate(dueDate.getDate() + daysLeft);
-  dueDate.setHours(23, 59, 59, 999);
-  await loanModel.create({ user: user._id, book: book._id, dueDate });
+  await loanModel.create({ user: user._id, book: book._id, dueDate: endOfDay(new Date(), daysLeft) });
   await bookModel.updateOne({ _id: book._id }, { available: false, borrower: user._id });
   await userModel.updateOne({ _id: user._id }, { $push: { books: { _id: book._id } } });
 };
@@ -67,11 +65,8 @@ export const seedReservation = async ({ user, title }) => {
 export const seedLoanRequest = async ({ user, title, daysLeft = 2 }) => {
   const book = await bookModel.findOne({ title, available: true });
   if (!book) return;
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + daysLeft);
-  expiresAt.setHours(23, 59, 59, 999);
   await bookModel.updateOne({ _id: book._id }, { $set: { available: false, requestedBy: user._id, heldFor: null, heldUntil: null } });
-  await loanRequestModel.create({ user: user._id, book: book._id, expiresAt });
+  await loanRequestModel.create({ user: user._id, book: book._id, expiresAt: endOfDay(new Date(), daysLeft) });
 };
 
 // Crea un usuario si todavía no existe ese email.

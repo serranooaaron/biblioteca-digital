@@ -3,9 +3,9 @@
 // renderEmail, que escapa todo el texto en el HTML.
 import { appUrl, mailer } from './mailer.js';
 import { renderEmail } from './emailLayout.js';
+import { dayFormat } from './libraryDay.js';
 
-const dateFormatter = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
-const formatDate = (value) => dateFormatter.format(new Date(value));
+const formatDate = dayFormat({ day: 'numeric', month: 'long', year: 'numeric' });
 const linkTo = (base, path) => (base ? `${base}${path}` : null);
 const bookLabel = (book) => (book.author ? `${book.title}, de ${book.author}` : book.title);
 

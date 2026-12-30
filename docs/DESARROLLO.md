@@ -5,6 +5,44 @@ Para instalar y ejecutar el proyecto, ver el [README](../README.md). Para ramas 
 
 ---
 
+## El día de la biblioteca (30/12/2026)
+
+### Qué cambió
+
+El último día para devolver un libro vale hasta la medianoche de Argentina. Antes terminaba a las 21:00: quien devolvía a las 21:30 figuraba con un día de atraso y quedaba bloqueado. Lo mismo pasaba con el final de los bloqueos, de los apartados y de las solicitudes, y con los recordatorios.
+
+### Piezas
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `endOfDay(desde, días)` | `src/utils/libraryDay.js` | Último instante del día que cae tantos días después |
+| `daysBetween(desde, hasta)` | `src/utils/libraryDay.js` | Días de calendario entre dos momentos |
+| `dayFormat(opciones)` | `src/utils/libraryDay.js` | Formato de fecha en español con el día de acá |
+
+Las usan los préstamos y sus renovaciones (`loans.js`), los bloqueos (`penalties.js`), los apartados (`reservations.js`), las solicitudes (`loanRequests.js`), los recordatorios (`loanReminders.js`), los emails (`libraryEmails.js`), las vistas (`handlebars.js`) y los datos de ejemplo (`seeders.js`).
+
+### Cómo funciona
+
+1. El servidor de producción usa UTC, tres horas más que Argentina. `setHours` y `getDate` trabajan con la hora del servidor, así que "el final del día" caía a las 20:59 de acá.
+2. `libraryDay.js` pide el día y la diferencia horaria a `Intl` con la zona `America/Argentina/Buenos_Aires`. El resultado es el mismo en cualquier servidor.
+3. El final de un día es la medianoche siguiente menos un milisegundo.
+
+### Por qué así
+
+- **Un solo módulo:** la misma cuenta estaba repetida en cinco archivos y el formato de fecha en otros cinco. Corregir solo el vencimiento habría hecho que las páginas mostraran un día de más.
+- **Zona escrita en el código y no en una variable del servidor (`TZ`):** el resultado no depende de cómo esté configurado Render ni la computadora de quien prueba.
+- **`Intl` y no restar tres horas:** si Argentina vuelve a cambiar la hora en verano, no hay que tocar nada.
+
+### Datos que ya estaban guardados
+
+No hace falta migrarlos. Un vencimiento viejo (20:59 de acá) cae en el día correcto, y el atraso se cuenta por día. Los apartados, las solicitudes y los bloqueos que estaban vigentes terminan a las 20:59 de su último día, como cuando se crearon.
+
+### Tests
+
+`test/libraryDay.test.js` (8), con horarios fijos: devolución durante todo el último día, comienzo del atraso, préstamos guardados con el vencimiento anterior, plazos pedidos a la noche, fin de año y año bisiesto, fechas que se muestran, bloqueo y recordatorio. Para probar con la hora de producción: `TZ=UTC npm test`.
+
+---
+
 ## Destino después de ingresar (29/12/2026)
 
 ### Qué cambió
